@@ -537,6 +537,17 @@ select option,.adm-off select option,.adm-tools select option{background:#101a3d
 .adm-off button{padding:9px 16px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:13px;
   font-weight:800;background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
 .adm-off p{margin:7px 0 0;font-size:11px;color:var(--txt-faint)}
+/* שורת הסיסמה של הניהול. שדה בתוך הדף ולא חלונית קופצת: בנייד חלונית
+   כזאת נחסמת לפעמים, ובמסך מלא היא עוצרת את כל הדף. */
+.adm-lock{display:none;margin-top:10px;padding:10px;border-radius:12px;align-items:center;gap:8px;flex-wrap:wrap;
+  background:rgba(255,200,102,.1);border:1px solid rgba(255,200,102,.32)}
+.adm-lock.is-on{display:flex}
+.adm-lock b{font-size:12.5px;color:#FFC866;flex:1 1 100%}
+.adm-lock input{flex:1 1 150px;min-width:130px;padding:9px 12px;border-radius:10px;font-family:inherit;font-size:14px;
+  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)}
+.adm-lock button{padding:9px 16px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;
+  font-weight:800;background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
+.adm-ok{font-size:11px;color:#6EE7A8;cursor:pointer;text-decoration:underline;margin-inline-start:auto}
 .adm-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-inline-start:6px;
   background:rgba(var(--acc-rgb),.2);color:var(--gold-lite)}
 .adm-del{padding:5px 9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
@@ -672,6 +683,11 @@ body.is-fit{background:#000;overflow:hidden}
       <button id="admFilter">רק ממתינים</button>
       <button id="admConf">&#127881; קונפטי</button>
       <button id="admReload">רענון</button>
+    </div>
+    <div class="adm-lock" id="admLock">
+      <b id="admLockMsg">כדי לפרסם צריך להקליד את סיסמת הניהול</b>
+      <input type="password" id="admKey" placeholder="סיסמה" autocomplete="current-password">
+      <button id="admKeyOk">כניסה</button>
     </div>
     <div class="adm-houses" id="admHouses"></div>
     <div class="adm-off">
@@ -1821,7 +1837,9 @@ function isAdminView(){
   try {
     const u = new URL(location.href);
     if (u.searchParams.has('admin')) return true;
-    const hash = u.hash.replace('#','');
+    /* ההאש יכול לשאת גם פרמטרים, למשל #admin?store=... , ולכן חותכים
+       בסימן השאלה לפני ההשוואה. בלעדי זה כתובת עם פרמטר נפתחה כתצוגה. */
+    const hash = u.hash.replace('#','').split('?')[0];
     if (hash === '+' || /^\+?admin$/i.test(hash)) return true;
     const path = decodeURIComponent(u.pathname).replace(/\/+$/,'');
     return path.endsWith('+') || /\/admin$/i.test(path);
@@ -1929,19 +1947,19 @@ async function saveState(){
   catch(e){
     if(e && e.code === 401){
       setAdminKey('');
-      alert('הסיסמה שגויה. הקלד שוב.');
-      askAdminKey(true);
-    } else alert('השמירה נכשלה. בדוק חיבור.');
+      askAdminKey('הסיסמה שגויה או פגה. הקלד שוב ולחץ שוב על מה שרצית לפרסם.');
+    } else alert('השמירה נכשלה. בדוק חיבור ונסה שוב.');
   }
 }
 
 /* שער הסיסמה של מסך הניהול. רלוונטי רק כשיש שרת משותף: בלעדיו אין מה
-   להגן עליו, כי כל מכשיר שומר אצלו בלבד. */
-function askAdminKey(force){
-  if(STORE.kind !== 'שרת') return;
-  if(!force && adminKey()) return;
-  const k = prompt('סיסמת ממשק הניהול');
-  if(k) setAdminKey(k.trim());
+   להגן עליו, כי כל מכשיר שומר אצלו בלבד.
+   הסיסמה נשמרת ליממה במכשיר. מכשיר חדש נשאל בפעם הראשונה. */
+function askAdminKey(msg){
+  const box = $('admLock'); if(!box) return;
+  const need = STORE.kind === 'שרת' && !adminKey();
+  box.classList.toggle('is-on', need);
+  if(need && msg) $('admLockMsg').textContent = msg;
 }
 
 async function initStore(){
@@ -2049,6 +2067,7 @@ function renderAdmin(){
   if(!isAdminView() || !$('admBody')) return;
   const q = ($('admQ').value || '').trim();
   renderAdminHouses();
+  askAdminKey();
   $('admConf').classList.toggle('on', CONFETTI_ON);
   $('admConf').innerHTML = CONFETTI_ON ? '&#9632; עצור קונפטי' : '&#127881; קונפטי';
 
@@ -2122,7 +2141,16 @@ function initAdmin(){
     location.href = u.pathname.replace(/\+$/,'') + u.search;
   });
   $('admCfg').addEventListener('click', ()=>{ syncPanel(); $('cp').classList.toggle('is-open'); });
-  setTimeout(()=> askAdminKey(false), 600);
+  const useKey = ()=>{
+    const v = $('admKey').value.trim();
+    if(!v) return;
+    setAdminKey(v); $('admKey').value = '';
+    $('admLockMsg').textContent = 'כדי לפרסם צריך להקליד את סיסמת הניהול';
+    askAdminKey(); renderAdmin();
+  };
+  $('admKeyOk').addEventListener('click', useKey);
+  $('admKey').addEventListener('keydown', e => { if(e.key === 'Enter') useKey(); });
+  setTimeout(()=> askAdminKey(), 900);
   $('admQ').addEventListener('input', renderAdmin);
   $('admSort').addEventListener('change', function(){ ADM_SORT = this.value; renderAdmin(); });
   $('admConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
