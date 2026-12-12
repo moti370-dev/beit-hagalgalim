@@ -431,6 +431,15 @@ body{
   border:1px solid rgba(var(--house-rgb,var(--txt-rgb)),.45)}
 .pick.is-on{background:var(--house,var(--gold));color:var(--on-house,var(--on-acc));
   border-color:var(--house,var(--gold))}
+/* מסך "מלא": מוצג למכשיר מהקהל שהגיע אחרי התקרה. */
+.full{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:28px;text-align:center;background:var(--navy-0)}
+body.is-full .full{display:flex}
+body.is-full .stage,body.is-full .cp-btn{display:none!important}
+.full h2{margin:0;font-size:22px;font-weight:800;color:var(--gold)}
+.full p{margin:0;font-size:15px;line-height:1.6;color:var(--txt-dim);max-width:30ch}
+.full button{margin-top:6px;padding:12px 22px;border-radius:12px;cursor:pointer;font-family:inherit;
+  font-size:15px;font-weight:800;background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
 .confetti{position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none}
 .confetti.is-on{display:block}
 .conf-tag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:46;display:none;
@@ -699,6 +708,13 @@ body.is-fit{background:#000;overflow:hidden}
       <button class="ok" id="mdlOk">אישור</button>
     </div>
   </div>
+</div>
+
+<div class="full" id="full">
+  <h2>המסך עמוס כרגע</h2>
+  <p>נרשמו כבר כל המכשירים שהמסך הזה תומך בהם במקביל.
+     אפשר לצפות במסך הגדול באולם או בשיתוף המסך בזום, ולנסות שוב בעוד כמה דקות.</p>
+  <button onclick="location.reload()">נסה שוב</button>
 </div>
 
 <!-- ===================== ממשק הניהול ===================== -->
@@ -1916,12 +1932,16 @@ function storeRemote(url){
       if(!r.ok) throw new Error('HTTP '+r.status);
       lastRaw = await r.text();
     },
-    /* סקר קצר במסך ההקרנה, איטי יותר בטלפון מהקהל. המצב נקרא מחדש רק
-       כשהתוכן באמת השתנה, כדי לא לבנות את המסך מחדש לחינם. */
+    /* סקר קצר במסך ההקרנה, איטי הרבה יותר בטלפון מהקהל. המצב נקרא מחדש
+       רק כשהתוכן באמת השתנה, כדי לא לבנות את המסך מחדש לחינם.
+       החישוב שמאחורי 45 שניות: 500 מכשירים שסוקרים כל 20 שניות מגיעים
+       ל-90,000 בקשות בשעה, קרוב למכסה החינמית היומית של השרת. ב-45
+       שניות זה יורד ל-40,000, והמסך שמקרין ממשיך לסקור כל 4 שניות. */
     subscribe(cb){
       clearInterval(timer);
-      const every = isAudience() ? 20000 : 4000;
-      timer = setInterval(async()=>{
+      const every = isAudience() ? 45000 : 4000;
+      const poll = async ()=>{
+        if(document.hidden) return;        /* מסך כבוי בכיס לא סוקר */
         try {
           const r = await fetch(url, {cache:'no-store'});
           if(!r.ok) return;
@@ -1930,7 +1950,9 @@ function storeRemote(url){
           lastRaw = txt;
           cb(unpackState(JSON.parse(txt)));
         } catch(e){}
-      }, every);
+      };
+      timer = setInterval(poll, every);
+      document.addEventListener('visibilitychange', ()=> { if(!document.hidden) poll(); });
     }
   };
   return self;
@@ -2911,8 +2933,14 @@ window.BHG = {
 };
 if(window.BHG_DATA) setLive(window.BHG_DATA);
 let PROBE_SIG = null, LAST_FULL = 0, TICKING = false;
+let DATA_STOPPED = false;
+function dataStop(){ DATA_STOPPED = true; }
 async function dataTick(){
+  if(DATA_STOPPED) return;                 /* מכשיר שנחסם לא פונה ל-API כלל */
   if(TICKING || typeof window.BHG_FETCH !== 'function') return;
+  /* לשונית מוסתרת לא מושכת נתונים. מאות טלפונים בכיס הם רעש מיותר על
+     ה-API, והמסך ממילא נקרא מחדש ברגע שחוזרים אליו. */
+  if(document.hidden && isAudience()) return;
   TICKING = true;
   const slow = isAudience();
   try {
@@ -2942,6 +2970,7 @@ async function dataTick(){
 if(typeof window.BHG_FETCH === 'function'){
   dataTick();
   setInterval(dataTick, isAudience() ? PROBE_SLOW : PROBE_FAST);
+  document.addEventListener('visibilitychange', ()=> { if(!document.hidden) dataTick(); });
 }
 
 /* מעבר בין המסכים דרך ה-hash בלבד לא מרענן את הדף, וממשק הניהול נבנה
@@ -2965,9 +2994,37 @@ step('config',  applyCfg);
 step('store',   ()=> { const r = initStore(); if(r && r.catch) r.catch(e => console.error('[BHG] אחסון', e)); });
 step('admin',   ()=> { if(isAdminView()) initAdmin(); });
 step('render',  ()=> { render(); restart(); syncPanel(); });
+step('seat',    ()=> { claimSeat().then(okSeat => { if(!okSeat && typeof dataStop === 'function') dataStop(); }); });
 window.BHG_BOOT = BOOT;
 setTimeout(()=> blog('עלייה', 'אתחול: ' + BOOT.join(',') + ' · מצב ' + CFG.mode +
   ' · מסך ' + innerWidth + 'x' + innerHeight + ' · אחסון ' + STORE.kind), 1500);
+
+/* ===================== תקרת מכשירים =====================
+   מגן גם על השרת וגם על ה-API של צ'רידי. נספרים רק מכשירים מהקהל:
+   מסך ההקרנה וממשק הניהול אף פעם לא נחסמים. המזהה נשמר במכשיר, ולכן
+   אותו אדם שרענן עשר פעמים תופס מקום אחד. */
+function deviceId(){
+  try {
+    let d = localStorage.getItem('bhg.device');
+    if(!d){ d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+            localStorage.setItem('bhg.device', d); }
+    return d;
+  } catch(e){ return 'd' + Math.random().toString(36).slice(2,10); }
+}
+async function claimSeat(){
+  if(isAdminView() || !isAudience()) return true;     /* מפעילים לא נספרים */
+  const url = storeUrl(); if(!url) return true;
+  try {
+    const r = await fetch(url + '?join=' + encodeURIComponent(deviceId()), {cache:'no-store'});
+    const j = await r.json();
+    if(j && j.full){
+      document.body.classList.add('is-full');
+      blog('תקרה', 'מכשיר נחסם, ' + j.n + ' מתוך ' + j.limit);
+      return false;
+    }
+  } catch(e){}      /* שרת שלא עונה לא חוסם אף אחד */
+  return true;
+}
 
 /* ===================== יומן תקלות =====================
    מסך ההפעלה שולח לשרת תמצית של מה שקרה אצלו, כדי שאפשר יהיה לאבחן

@@ -13,6 +13,11 @@
 
 const EMPTY = { approved: [], offline: [], confetti: false, manual: true, updatedAt: 0 };
 
+/* תקרת מכשירים. מכשיר מהקהל מבקש מקום פעם אחת ומקבל מזהה קבוע אצלו,
+   ולכן נרשמת כתיבה אחת לכל מכשיר חדש ולא לכל בקשה. מסך ההקרנה וממשק
+   הניהול לא נספרים ולעולם לא נחסמים. אפשר לשנות עם משתנה MAX_VIEWERS. */
+const SEAT_DEFAULT = 250;
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
@@ -33,6 +38,24 @@ export default {
       // בדיקת חיים, כדי לוודא מהדפדפן שהשרת ענה
       if (new URL(req.url).searchParams.has('ping')) return json({ ok: true });
       // יומן התקלות של המסכים, לקריאה בדפדפן
+      // בקשת מקום למכשיר מהקהל
+      const join = new URL(req.url).searchParams.get('join');
+      if (join) {
+        const limit = Number(env.MAX_VIEWERS) || SEAT_DEFAULT;
+        const id = String(join).slice(0, 24);
+        let seats = [];
+        try { seats = JSON.parse((await env.BHG.get('seats')) || '[]'); } catch (e) { seats = []; }
+        if (seats.includes(id)) return json({ ok: true, n: seats.length, limit });
+        if (seats.length >= limit) return json({ ok: false, full: true, n: seats.length, limit });
+        seats.push(id);
+        try { await env.BHG.put('seats', JSON.stringify(seats.slice(0, limit))); } catch (e) {}
+        return json({ ok: true, n: seats.length, limit });
+      }
+      if (new URL(req.url).searchParams.has('seats')) {
+        let seats = [];
+        try { seats = JSON.parse((await env.BHG.get('seats')) || '[]'); } catch (e) { seats = []; }
+        return json({ n: seats.length, limit: Number(env.MAX_VIEWERS) || SEAT_DEFAULT });
+      }
       if (new URL(req.url).searchParams.has('logs')) {
         let lg = null;
         try { lg = await env.BHG.get('logs'); } catch (e) {}
@@ -75,6 +98,15 @@ export default {
 
       const body = pre;
       if (!body) return json({ error: 'bad json' }, 400);
+
+      // איפוס המונה או היומן, לפני אירוע או אחרי בדיקות
+      if (body.reset) {
+        if (body.reset === 'seats' || body.reset === 'all')
+          { try { await env.BHG.put('seats', '[]'); } catch (e) {} }
+        if (body.reset === 'logs' || body.reset === 'all')
+          { try { await env.BHG.put('logs', '[]'); } catch (e) {} }
+        return json({ ok: true, reset: body.reset });
+      }
 
       // תקרות, כדי ששגיאה בצד הלקוח לא תמלא את האחסון
       const state = {
