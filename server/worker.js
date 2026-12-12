@@ -11,7 +11,7 @@
  * הוראות התקנה: server/DEPLOY.md
  */
 
-const EMPTY = { approved: [], offline: [], confetti: false, updatedAt: 0 };
+const EMPTY = { approved: [], offline: [], confetti: false, manual: true, updatedAt: 0 };
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -59,6 +59,8 @@ export default {
           createdAt: String(o.createdAt || '').slice(0, 40)
         })),
         confetti: !!body.confetti,
+        // manual = פרסום רק אחרי אישור ידני. ברירת המחדל היא אישור ידני
+        manual: body.manual !== false,
         updatedAt: Date.now()
       };
       try { await env.BHG.put('state', JSON.stringify(state)); }

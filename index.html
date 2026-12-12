@@ -497,6 +497,14 @@ body.is-admin .adm{display:block}
 .adm-title{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800}
 .adm-title span{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;
   background:rgba(var(--acc-rgb),.16);border:1px solid rgba(var(--acc-rgb),.35);color:var(--gold-lite)}
+/* בורר מצב הפרסום. גדול ובולט, כי זאת הפעולה שנוגעים בה תחת לחץ. */
+.adm-mode{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.adm-mode button{flex:1 1 140px;padding:12px 10px;border-radius:12px;cursor:pointer;font-family:inherit;
+  font-size:14px;font-weight:800;background:rgba(var(--txt-rgb),.07);
+  border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt-dim)}
+.adm-mode button.on{background:var(--gold);border-color:var(--gold);color:var(--on-acc)}
+.adm-mode button#modeAuto.on{background:#6EE7A8;border-color:#6EE7A8;color:#06220F}
+.adm-mode i{flex:1 1 100%;font-style:normal;font-size:11.5px;color:var(--txt-faint)}
 .adm-sum{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .adm-kpi{flex:1 1 90px;min-width:90px;padding:8px 10px;border-radius:12px;text-align:center;
   background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.12)}
@@ -516,6 +524,32 @@ body.is-admin .adm{display:block}
 .adm-tools select,.adm-off select{padding:9px 10px;border-radius:10px;font-family:inherit;font-size:13px;
   font-weight:700;background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);color:#fff}
 select option,.adm-off select option,.adm-tools select option{background:#101a3d;color:#fff}
+/* חלון: בנייד אין מקום לפרוש הכול על המסך, ולכן הגדרות שנוגעים בהן
+   פעם אחת באירוע יושבות בחלון שנפתח בלחיצה. */
+.mdl{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(2px)}
+.mdl.is-on{display:flex}
+.mdl-box{width:min(460px,100%);max-height:86vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;
+  background:var(--navy-0);border:1px solid rgba(var(--txt-rgb),.18);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mdl-h{padding:14px 16px;font-size:15px;font-weight:800;color:var(--gold);
+  border-bottom:1px solid rgba(var(--txt-rgb),.12)}
+.mdl-b{padding:12px 16px;overflow:auto;flex:1 1 auto}
+.mdl-f{display:flex;gap:8px;padding:12px 16px;border-top:1px solid rgba(var(--txt-rgb),.12)}
+.mdl-f button{flex:1;padding:12px;border-radius:11px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800}
+.mdl-f .ok{background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
+.mdl-f .no{background:rgba(var(--txt-rgb),.08);border:1px solid rgba(var(--txt-rgb),.2);color:var(--txt)}
+.mdl-row{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:11px;cursor:pointer;
+  border:1px solid rgba(var(--txt-rgb),.1);margin-bottom:6px;background:rgba(var(--house-rgb),.1)}
+.mdl-row .bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--house);
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:var(--on-house)}
+.mdl-row.on .bx{background:var(--house)}
+.mdl-row span{flex:1;font-size:13.5px;font-weight:700}
+.mdl-row small{font-size:11px;color:var(--txt-faint)}
+.mdl-fld{margin-bottom:10px}
+.mdl-fld label{display:block;font-size:12px;font-weight:700;color:var(--txt-dim);margin-bottom:4px}
+.mdl-fld input,.mdl-fld select{width:100%;padding:11px 12px;border-radius:10px;font-family:inherit;font-size:15px;
+  background:#101a3d;border:1px solid rgba(var(--txt-rgb),.2);color:#fff}
+.mdl-err{font-size:12px;font-weight:700;color:#FF8A8A;min-height:16px}
 /* רצועת הבתים: מראה בבירור מי מוצג על המסך הגדול ומאפשרת לכבות בלחיצה */
 .adm-houses{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .adm-hchip{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;cursor:pointer;
@@ -656,6 +690,17 @@ body.is-fit{background:#000;overflow:hidden}
   </nav>
 </div>
 
+<div class="mdl" id="mdl" role="dialog" aria-modal="true">
+  <div class="mdl-box">
+    <div class="mdl-h" id="mdlH"></div>
+    <div class="mdl-b" id="mdlB"></div>
+    <div class="mdl-f">
+      <button class="no" id="mdlNo">ביטול</button>
+      <button class="ok" id="mdlOk">אישור</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===================== ממשק הניהול ===================== -->
 <div class="adm" id="adm">
   <div class="adm-top">
@@ -666,6 +711,11 @@ body.is-fit{background:#000;overflow:hidden}
       <button id="admCfg" style="margin-inline-start:6px;padding:6px 11px;border-radius:8px;cursor:pointer;
         font-family:inherit;font-size:12px;font-weight:800;background:var(--gold);
         border:1px solid var(--gold);color:var(--on-acc)">&#9881; הגדרות תצוגה</button></div>
+    <div class="adm-mode">
+      <button id="modeManual">אישור ידני</button>
+      <button id="modeAuto">פרסום אוטומטי</button>
+      <i id="modeNote"></i>
+    </div>
     <div class="adm-sum">
       <div class="adm-kpi k-wait"><b id="kWait">0</b><i>ממתינים לאישור</i></div>
       <div class="adm-kpi k-live"><b id="kLive">0</b><i>מפורסמים על המסך</i></div>
@@ -681,6 +731,8 @@ body.is-fit{background:#000;overflow:hidden}
         <option value="low">סכום נמוך לגבוה</option>
       </select>
       <button id="admFilter">רק ממתינים</button>
+      <button id="admOffBtn">+ יעד אופליין</button>
+      <button id="admHousesBtn">בתים על המסך</button>
       <button id="admConf">&#127881; קונפטי</button>
       <button id="admReload">רענון</button>
     </div>
@@ -688,17 +740,6 @@ body.is-fit{background:#000;overflow:hidden}
       <b id="admLockMsg">כדי לפרסם צריך להקליד את סיסמת הניהול</b>
       <input type="password" id="admKey" placeholder="סיסמה" autocomplete="current-password">
       <button id="admKeyOk">כניסה</button>
-    </div>
-    <div class="adm-houses" id="admHouses"></div>
-    <div class="adm-off">
-      <h5>הוספת יעד אופליין, למי שהתחייב באולם ולא נרשם באתר</h5>
-      <div class="f">
-        <input class="n" id="offName" placeholder="שם השגריר">
-        <select class="h" id="offHouse" aria-label="בית"></select>
-        <input class="g" id="offGoal" type="number" min="1" step="100" placeholder="סכום ₪">
-        <button id="offAdd">הוסף ופרסם</button>
-      </div>
-      <p>היעד נכנס מיד למסך ונספר בסכומים. אפשר להסיר אותו מהרשימה למטה.</p>
     </div>
   </div>
   <div class="adm-body" id="admBody"></div>
@@ -1414,7 +1455,7 @@ async function pullLive(){
 
 /* מוצהרים כאן, לפני currentData(), כי התצוגה בונה את הנתונים הראשונים
    עוד לפני שהאחסון המשותף נטען. */
-let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false;
+let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false, MANUAL = true;
 
 let demoCache = null;
 /* יעדי אופליין נכנסים לתוך הבית שנבחר להם ומתנהגים מכאן והלאה כמו כל
@@ -1529,7 +1570,7 @@ function cardHTML(c){
 
   let body;
   if(!listed){
-    body = `<p class="empty">${CFG.approval
+    body = `<p class="empty">${MANUAL
       ? 'עדיין לא פורסמו<br>שגרירים מהבית הזה'
       : 'עדיין אין שגרירים<br>שהתחייבו ליעד'}</p>`;
   } else if(!rows.length){
@@ -1899,14 +1940,19 @@ function storeClaudeDb(db){
 /* המצב המשותף בין מסך הניהול למסך התצוגה: מי אושר לפרסום, יעדי אופליין
    שהוזנו ידנית, והאם הקונפטי דולק. שלושת האחסונים מחזירים ומקבלים את אותו
    מבנה, כך שמעבר לשרת אמיתי הוא החלפת מימוש אחד. */
-const emptyState = () => ({ approved:new Set(), offline:[], confetti:false });
+/* manual = פרסום רק אחרי אישור ידני. false = כל מי שלוקח יעד בצ'רידי
+   עולה למסך לבד. זה מצב של האירוע כולו ולא של מכשיר אחד, ולכן הוא יושב
+   באחסון המשותף: החלפה בנייד משנה מיד את מסך ההקרנה ואת כל הצופים. */
+const emptyState = () => ({ approved:new Set(), offline:[], confetti:false, manual:true });
 const packState  = st => ({ approved:[...st.approved].map(String),
                             offline: st.offline || [], confetti: !!st.confetti,
+                            manual: st.manual !== false,
                             updatedAt: Date.now() });
 const unpackState = d => ({
   approved: new Set(((d && d.approved) || []).map(String)),
   offline:  Array.isArray(d && d.offline) ? d.offline : [],
-  confetti: !!(d && d.confetti)
+  confetti: !!(d && d.confetti),
+  manual:   !d || d.manual === undefined ? true : d.manual !== false
 });
 
 function storeLocal(){
@@ -1940,8 +1986,10 @@ function applyState(st){
   APPROVED = st.approved;
   OFFLINE  = st.offline || [];
   CONFETTI_ON = !!st.confetti;
+  MANUAL   = st.manual !== false;
+  CFG.approval = MANUAL;          /* גיבוי מקומי, לשימוש כשאין שרת */
 }
-const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFETTI_ON});
+const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFETTI_ON, manual:MANUAL});
 async function saveState(){
   try { await STORE.save(currentState()); }
   catch(e){
@@ -2014,6 +2062,16 @@ async function removeOffline(id){
   data = currentData();
   renderAdmin(); await saveState();
 }
+/* מעבר בין אישור ידני לפרסום אוטומטי. הפעולה הכי חשובה באירוע, ולכן
+   היא יושבת בראש מסך הניהול ולא בתוך פאנל ההגדרות. */
+async function setManual(on){
+  MANUAL = !!on;
+  CFG.approval = MANUAL; saveCfg();
+  data = currentData();
+  if(!isAdminView()){ render(); restart(); spotScan(true); }
+  renderAdmin(); syncPanel();
+  await saveState();
+}
 async function setConfetti(on){
   CONFETTI_ON = !!on;
   if(!isAdminView()) applyConfetti();
@@ -2022,7 +2080,7 @@ async function setConfetti(on){
 }
 
 /* מי מותר להציג על המסך */
-const isPublished = a => !CFG.approval || APPROVED.has(String(a.id));
+const isPublished = a => !MANUAL || APPROVED.has(String(a.id));
 
 /* ============================ ממשק הניהול ============================ */
 let ADM_ONLY_WAIT = false;
@@ -2036,31 +2094,81 @@ const ADM_CMP = {
   low : (x,y) => (x.goal - y.goal) || cmpNew(x,y)
 };
 
-/* רצועת הבתים בראש הניהול: מי מוצג כרגע על המסך הגדול ומי כבוי.
-   אותו מתג שבפאנל ההגדרות, רק נגיש מכאן בלי לפתוח אותו. */
-function renderAdminHouses(){
-  const box = $('admHouses'); if(!box) return;
+/* חלון כללי. שתי ההגדרות שנוגעים בהן פעם אחת, בחירת הבתים והזנת יעד
+   אופליין, עברו לכאן כדי שמסך הניהול בנייד יישאר קריא. */
+let MDL_OK = null;
+function openModal(title, html, okLabel, onOk){
+  $('mdlH').textContent = title;
+  $('mdlB').innerHTML = html;
+  $('mdlOk').textContent = okLabel || 'אישור';
+  $('mdlOk').style.display = onOk ? '' : 'none';
+  $('mdlNo').textContent = onOk ? 'ביטול' : 'סגור';
+  MDL_OK = onOk || null;
+  $('mdl').classList.add('is-on');
+}
+function closeModal(){ $('mdl').classList.remove('is-on'); MDL_OK = null; }
+
+/* בחירת הבתים שמוצגים על המסך הגדול */
+function openHousesModal(){
   const hidden = CFG.houseHidden || {};
-  box.innerHTML = data.map(c => {
+  const rows = data.map(c => {
     const off = !!hidden[c.title];
     const n = c.ambassadors.filter(a => a.goal > 0 && APPROVED.has(String(a.id))).length;
-    return '<button class="adm-hchip' + (off ? ' is-off' : '') + '" data-t="' + esc(c.title) + '"' +
-      ' style="' + houseVars(houseColor(c.title)) + '" title="' +
-      (off ? 'הבית מוסתר מהמסך. לחיצה תחזיר אותו' : 'הבית מוצג על המסך. לחיצה תסתיר אותו') + '">' +
-      '<span class="d"></span>' + esc(c.title) + '<u>' + (off ? 'מוסתר' : n + ' על המסך') + '</u></button>';
+    return '<div class="mdl-row' + (off ? '' : ' on') + '" data-t="' + esc(c.title) + '"' +
+      ' style="' + houseVars(houseColor(c.title)) + '">' +
+      '<span class="bx">' + (off ? '' : '&#10003;') + '</span>' +
+      '<span>' + esc(c.title) + '<br><small>' + (off ? 'מוסתר מהמסך' : n + ' מפורסמים') + '</small></span></div>';
   }).join('');
-  box.querySelectorAll('.adm-hchip').forEach(el => el.addEventListener('click', () => {
+  openModal('בתים שמוצגים על המסך', rows, null, null);
+  $('mdlB').querySelectorAll('.mdl-row').forEach(el => el.addEventListener('click', ()=>{
     CFG.houseHidden = CFG.houseHidden || {};
-    if(CFG.houseHidden[el.dataset.t]) delete CFG.houseHidden[el.dataset.t];
-    else CFG.houseHidden[el.dataset.t] = true;
-    saveCfg(); renderAdminHouses(); syncPanel();
+    const t = el.dataset.t;
+    if(CFG.houseHidden[t]) delete CFG.houseHidden[t]; else CFG.houseHidden[t] = true;
+    saveCfg(); syncPanel(); renderAdmin();
+    const on = !CFG.houseHidden[t];
+    el.classList.toggle('on', on);
+    el.querySelector('.bx').innerHTML = on ? '&#10003;' : '';
+    el.querySelector('small').textContent = on
+      ? (data.find(c=>c.title===t)||{ambassadors:[]}).ambassadors
+          .filter(a=>a.goal>0 && APPROVED.has(String(a.id))).length + ' מפורסמים'
+      : 'מוסתר מהמסך';
   }));
-  const sel = $('offHouse');
-  if(sel && sel.dataset.n !== String(data.length)){
-    sel.dataset.n = String(data.length);
-    sel.innerHTML = data.filter(c => c.title && c.title.trim())
-      .map(c => '<option value="' + esc(c.title) + '">' + esc(c.title) + '</option>').join('');
-  }
+}
+
+/* הזנת יעד של מי שהתחייב באולם */
+function openOfflineModal(){
+  const houses = data.filter(c => c.title && c.title.trim());
+  openModal('הוספת יעד אופליין',
+    '<div class="mdl-fld"><label>שם השגריר</label><input id="offName" placeholder="שם מלא"></div>' +
+    '<div class="mdl-fld"><label>בית</label><select id="offHouse">' +
+      houses.map(c => '<option value="' + esc(c.title) + '">' + esc(c.title) + '</option>').join('') +
+    '</select></div>' +
+    '<div class="mdl-fld"><label>סכום היעד בשקלים</label>' +
+      '<input id="offGoal" type="number" inputmode="numeric" min="1" step="100" placeholder="לדוגמה 18000"></div>' +
+    '<div class="mdl-err" id="offErr"></div>' +
+    '<p style="margin:4px 0 0;font-size:11.5px;color:var(--txt-faint)">' +
+      'היעד נכנס מיד למסך ונספר בסכומים. אפשר להסיר אותו מהרשימה למטה.</p>',
+    'הוסף ופרסם',
+    async ()=>{
+      const name = $('offName').value.trim();
+      const house = $('offHouse').value;
+      const goal = Math.round(Number($('offGoal').value) || 0);
+      if(!name)     { $('offErr').textContent = 'צריך שם'; return false; }
+      if(!house)    { $('offErr').textContent = 'צריך לבחור בית'; return false; }
+      if(goal <= 0) { $('offErr').textContent = 'צריך סכום גדול מאפס'; return false; }
+      await addOffline(name, house, goal);
+      if(CTL) try { CTL.postMessage('refresh'); } catch(e){}
+      return true;
+    });
+  setTimeout(()=> { const el = $('offName'); if(el) el.focus(); }, 80);
+}
+
+function renderAdminHouses(){
+  const b = $('admHousesBtn'); if(!b) return;
+  const hidden = CFG.houseHidden || {};
+  const on = data.filter(c => !hidden[c.title]).length;
+  b.textContent = 'בתים על המסך ' + on + '/' + data.length;
+  b.classList.toggle('on', on < data.length);
 }
 
 function renderAdmin(){
@@ -2068,6 +2176,11 @@ function renderAdmin(){
   const q = ($('admQ').value || '').trim();
   renderAdminHouses();
   askAdminKey();
+  $('modeManual').classList.toggle('on', MANUAL);
+  $('modeAuto').classList.toggle('on', !MANUAL);
+  $('modeNote').textContent = MANUAL
+    ? 'רק מי שאתה מפרסם עולה למסך. זה המצב הנוכחי.'
+    : 'כל מי שלוקח יעד בצ׳רידי עולה למסך לבד, בלי אישור.';
   $('admConf').classList.toggle('on', CONFETTI_ON);
   $('admConf').innerHTML = CONFETTI_ON ? '&#9632; עצור קונפטי' : '&#127881; קונפטי';
 
@@ -2154,17 +2267,23 @@ function initAdmin(){
   $('admQ').addEventListener('input', renderAdmin);
   $('admSort').addEventListener('change', function(){ ADM_SORT = this.value; renderAdmin(); });
   $('admConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
-  $('offAdd').addEventListener('click', async ()=>{
-    const name = $('offName').value.trim();
-    const house = $('offHouse').value;
-    const goal = Math.round(Number($('offGoal').value) || 0);
-    if(!name)  return alert('צריך שם');
-    if(!house) return alert('צריך לבחור בית');
-    if(goal <= 0) return alert('צריך סכום גדול מאפס');
-    await addOffline(name, house, goal);
-    $('offName').value = ''; $('offGoal').value = ''; $('offName').focus();
-    if(CTL) try { CTL.postMessage('refresh'); } catch(e){}
+  $('modeManual').addEventListener('click', ()=> MANUAL || setManual(true));
+  $('modeAuto').addEventListener('click', ()=>{
+    if(!MANUAL) return;
+    if(confirm('לעבור לפרסום אוטומטי? מעכשיו כל מי שלוקח יעד בצ׳רידי יעלה למסך מיד, בלי אישור שלך.'))
+      setManual(false);
   });
+  $('admHousesBtn').addEventListener('click', openHousesModal);
+  $('admOffBtn').addEventListener('click', openOfflineModal);
+  $('mdlNo').addEventListener('click', closeModal);
+  $('mdlOk').addEventListener('click', async ()=>{
+    if(!MDL_OK) return closeModal();
+    const btn = $('mdlOk'); btn.disabled = true;
+    try { if(await MDL_OK() !== false) closeModal(); }
+    finally { btn.disabled = false; }
+  });
+  $('mdl').addEventListener('click', e => { if(e.target === $('mdl')) closeModal(); });
+  addEventListener('keydown', e => { if(e.key === 'Escape' && $('mdl').classList.contains('is-on')) closeModal(); });
   $('admFilter').addEventListener('click', function(){
     ADM_ONLY_WAIT = !ADM_ONLY_WAIT;
     this.classList.toggle('on', ADM_ONLY_WAIT);
@@ -2445,8 +2564,10 @@ range('rHold','vHold','holdSec',    v=>v+' שנ׳', Number);
 range('rSpot','vSpot','spotSec',    v=>v+' שנ׳', Number);
 range('rScale','vScale','s',        v=>Math.round(v*100)+'%', Number);
 range('rGap','vGap','gap',          v=>v+'px', Number);
-['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swApproval:approval','swSpot:spot']
+['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swSpot:spot']
   .forEach(pair=>{ const [id,key]=pair.split(':'); sw(id,key); });
+/* מתג האישור בפאנל מפעיל את אותו דגל משותף שהכפתורים בראש הניהול מפעילים */
+$('swApproval').addEventListener('click', ()=> setManual(!MANUAL));
 
 function commit(){
   AUTO_ROWS = null; fitTries = 0;
@@ -2502,8 +2623,9 @@ function syncPanel(){
   $('rGap').value  = CFG.gap;        $('vGap').textContent  = CFG.gap+'px';
 
   [['swAuto','auto'],['swAnim','animate'],['swMarq','marquee'],
-   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swApproval','approval'],['swSpot','spot']]
+   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot']]
     .forEach(([id,key])=> $(id).classList.toggle('is-on', !!CFG[key]));
+  $('swApproval').classList.toggle('is-on', MANUAL);
 
   const thAll = applyThreshold(allGoals(vis()));
   const all   = thAll.rows;
@@ -2544,7 +2666,7 @@ function spotVisible(){
 }
 function spotScan(announce){
   if(isAdminView()) return;
-  if(CFG.approval && !STORE_READY) return;
+  if(MANUAL && !STORE_READY) return;
   if(!CFG.demo && !LAST_OK) return;
   const now = spotVisible();
   if(SPOT_SEEN && announce && CFG.spot){
