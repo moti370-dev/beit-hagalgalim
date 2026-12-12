@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-13T10:00:00.000Z",
+  "lastActivity": "2026-12-13T09:58:12.000Z",
+  "currency": "ILS",
+  "campaigns": [
+    {
+      "id": 49053,
+      "title": "בית הגלגלים – הבית הירושלמי",
+      "url": "https://www.charidy.com/evensapir",
+      "image": null,
+      "ambassadors": [
+        {
+          "id": 1700023,
+          "name": "מעגל התקווה",
+          "goal": 0,
+          "createdAt": null
+        },
+        {
+          "id": 1700051,
+          "name": "צוות הוועד",
+          "goal": 12000,
+          "createdAt": "2026-12-13T09:11:00.000Z"
+        },
+        {
+          "id": 1700057,
+          "name": "צוות הוועד",
+          "goal": 0,
+          "createdAt": null
+        },
+        {
+          "id": 1700094,
+          "name": "משפחת לוי",
+          "goal": 0,
+          "createdAt": null
+        },
+        {
+          "id": 1700120,
+          "name": "מתנדבי הצפון",
+          "goal": 5000,
+          "createdAt": "2026-12-13T09:14:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": 49054,
+      "title": "הבית החרדי - בית הגלגלים",
+      "url": "https://www.charidy.com/habayithaharedi",
+      "image": null,
+      "ambassadors": [
+        {
+          "id": 1700126,
+          "name": "קבוצת הבוגרים",
+          "goal": 5000,
+          "createdAt": "2026-12-13T09:10:00.000Z"
+        },
+        {
+          "id": 1700142,
+          "name": "צוות הוועד",
+          "goal": 0,
+          "createdAt": null
+        },
+        {
+          "id": 1700150,
+          "name": "מתנדבי הצפון",
+          "goal": 3500,
+          "createdAt": "2026-12-13T09:12:00.000Z"
+        },
+        {
+          "id": 1700179,
+          "name": "קבוצת הבוגרים",
+          "goal": 0,
+          "createdAt": null
+        },
+        {
+          "id": 1700197,
+          "name": "מתנדבי הצפון",
+          "goal": 0,
+          "createdAt": null
+        }
+      ]
+    },
+    {
+      "id": 49055,
+      "title": "הבית בהרצליה - בית הגלגלים",
+      "url": "https://www.charidy.com/habayitbeherzliya",
+      "image": null,
+      "ambassadors": [
+        {
+          "id": 1700235,
+          "name": "שכנים מהשכונה",
+          "goal": 3500,
+          "createdAt": "2026-12-13T09:10:00.000Z"
+        },
+        {
+          "id": 1700241,
+          "name": "שכנים מהשכונה",
+          "goal": 18000,
+          "createdAt": "2026-12-13T09:11:00.000Z"
+        },
+        {
+          "id": 1700280,
+          "name": "מעגל התקווה",
+          "goal": 0,
+          "createdAt": null
+        },
+        {
+          "id": 1700297,
+          "name": "משפחת לוי",
+          "goal": 12000,
+          "createdAt": "2026-12-13T09:13:00.000Z"
+        },
+        {
+          "id": 1700337,
+          "name": "מתנדבי הצפון",
+          "goal": 0,
+          "createdAt": null
+        }
+      ]
+    }
+  ]
+}

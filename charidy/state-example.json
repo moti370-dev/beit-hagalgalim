@@ -1,0 +1,18 @@
+{
+  "approved": [
+    "1700031",
+    "1700094"
+  ],
+  "offline": [
+    {
+      "id": "off_m4k2",
+      "name": "דוד כהן",
+      "house": "בית הגלגלים – הבית הירושלמי",
+      "goal": 25000,
+      "createdAt": "2026-12-13T10:12:00.000Z"
+    }
+  ],
+  "confetti": false,
+  "manual": true,
+  "updatedAt": 1797108000000
+}

@@ -1,0 +1,3093 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+  בית הגלגלים — חפ"ק יעדים אישיים
+  Beit HaGalgalim — Personal Goals Command Center
+================================================================================
+
+  מטרה
+  -----
+  תצוגה חיה ליום נתינה. עמותת בית הגלגלים מפעילה 7 דפי קמפיין נפרדים ב-Charidy,
+  בית לכל סניף. הדף הזה עושה אגרגציה על כולם ומציג בזמן אמת את השגרירים שלקחו
+  יעד גיוס אישי. מוצג על מסך באולם, משותף בזום, ונפתח גם בטלפון של מי שיושב
+  בקהל ולא רואה את המסך.
+
+  ארכיטקטורה
+  -----------
+  קובץ HTML אחד עצמאי. אין תלויות חיצוניות מלבד הגופן Assistant מ-Google Fonts
+  והלוגו של Charidy שמוטמע כ-data URI. אין build step, אין framework.
+
+  המבנה:
+    CSS      — משתני עיצוב על :root ועל .stage, ואז רכיבים לפי סדר הופעה
+    נתונים   — LIVE_DATA (ברירת מחדל) ו-demoData() (נתוני בדיקה)
+    חיבור    — window.BHG_FETCH / BHG_DATA / BHG.setData  ← נקודת החיבור היחידה
+    תצורה    — DEFAULTS + CFG, נשמר ב-localStorage, נשלט מפאנל הניהול
+    רינדור   — buildSlides -> render -> go, הכל נגזר מ-CFG ומ-data
+    פאנל     — aside.cp, כלי פיתוח וכיול. יורד בייצור
+
+  חיבור לנתוני אמת
+  -----------------
+  מממשים פונקציה אחת. לא נוגעים בשום דבר אחר בקובץ:
+
+      window.BHG_FETCH = async () => ({ campaigns: [...] });
+
+  התצוגה קוראת לה בטעינה ואז כל REFRESH_MS (15 שניות). חלופות:
+      window.BHG_DATA = { campaigns: [...] };   // סטטי בזמן טעינה
+      BHG.setData({ campaigns: [...] });        // דחיפה מבחוץ, למשל WebSocket
+
+  חוזה הנתונים
+  -------------
+      campaigns[]  = { id?, title, url?, image?, ambassadors[] }
+      ambassadors[]= { id?, name, goal, createdAt }
+
+      title      חובה. שם הבית.
+      name       חובה. שם מלא של השגריר או הקבוצה. בלי קיצורים.
+      goal       חובה. שקלים שלמים. 0 = נרשם בלי להגדיר יעד, וזה תקין.
+      createdAt  ISO 8601. ה-API של Charidy לא מחזיר אותו על team, ולכן אם הוא
+                 חסר התצוגה ממיינת לפי id יורד, שהוא קירוב נאמן ל-LIFO.
+      image      לא חובה. תמונת כותרת לבית, יחס 2:1.
+
+      אין לסנן ואין למיין במתאם. התצוגה עושה את זה לפי ההגדרות.
+
+  החלטות עיצוב שהתקבלו בבדיקות באולם, לא לשנות בלי סיבה
+  -------------------------------------------------------
+  1.  הפריסה היא תמיד שורה אחת של עמודות. מה שלא נכנס עובר לעמוד הבא
+      בסליידר, אף פעם לא לשורה שנייה מתחת לקיפול.
+  2.  ההדר לא נשבר לשתי שורות. ברוחב קטן הוא משיל רכיבים לפי סדר עדיפות:
+      שעון, סמל Charidy, תגית "חי".
+  3.  הטקסט לעולם לא נחתך. fitListRows מודד אחרי כל רינדור ומקטין את מספר
+      השורות בעמודה אם צריך. הערך בפאנל הוא תקרה, לא הבטחה.
+  4.  סדר LIFO. מי שלקח יעד אחרון מופיע ראשון, גם בכרטיס הבית וגם ברשימה
+      המעורבת. זו כל הנקודה של תצוגה חיה.
+  5.  אין מספור שורות. הוא לא הוסיף מידע וגזל רוחב.
+  6.  לכל בית צבע מזהה שנמרח על כל העמודה. זה מה שמאפשר לזהות מאיפה הגיע
+      שגריר ברשימה המעורבת בלי לקרוא.
+  7.  הסכומים תמיד בצבע ההדגשה ולא בצבע הבית. הכסף הוא המידע האחיד.
+  8.  כל מידות הטקסט ב-cqw/cqh מול ה-container של הבמה ולא ב-vw/vh מול
+      החלון. בלי זה סימולציית מסך הלד חסרת ערך.
+  9.  כשל ברשת לא מפיל את התצוגה ולא מציג שגיאה באולם. ממשיכים עם הנתונים
+      האחרונים שהצליחו ורושמים אזהרה בקונסול.
+  10. המונים והסכומים תמיד מציגים את המספרים האמיתיים, גם כשסף היעד מסתיר
+      שורות. הסף משפיע על מה שמוצג, לא על מה שנספר.
+
+  מה להוריד בייצור
+  -----------------
+  - פאנל הניהול: הכפתור #cpBtn, האלמנט aside.cp, וכל הקוד תחת "פאנל ניהול".
+    להשאיר רק אם רוצים שמפעיל התצוגה יוכל לכייל באולם.
+  - נתוני ההדגמה: LIVE_DATA, DEMO_FIRST, DEMO_SECOND, DEMO_GOALS, demoData,
+    והדגל CFG.demo.
+  - השמירה ב-localStorage (המפתח bhg.cfg14). בייצור ההגדרות מגיעות מהקוד.
+  - להחליף את DEFAULTS בתוכן של display-config.json.
+
+  דרישות דפדפן
+  -------------
+  Container queries ו-:has אינם בשימוש מעבר ל-container queries.
+  נדרש דפדפן שתומך ב-container-type: size — Chrome 105+, Safari 16+, Firefox 110+.
+  נבדק על Chrome. מסכי לד מופעלים בדרך כלל דרך Chrome בקיוסק, אז זה בסדר.
+
+  תאימות RTL
+  -----------
+  הדף כולו dir="rtl". שוליים פנימיים שתלויים בכיוון נכתבים ביחידות לוגיות
+  (padding-inline-start/end) ולא ב-left/right, חוץ מהסליידר עצמו שמשתמש
+  ב-direction:ltr על ה-viewport כדי שה-translateX יהיה צפוי.
+
+================================================================================
+-->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>בית הגלגלים – חפק יעדים אישיים | מוקאפ v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* ערכת הצבעים נשלטת מפאנל הניהול ונכתבת לכאן בזמן ריצה */
+  --bg-rgb:7,15,46; --txt-rgb:255,255,255; --acc-rgb:247,211,92; --acc2-rgb:143,211,245;
+  --navy-0:#070F2E; --navy-1:#0C1A45;
+  --gold:#F7D35C; --gold-lite:#F9DE84; --ice:#8FD3F5; --acc2-lite:#BFE6FA;
+  --on-acc:#0C1A45;
+  --txt:#FFFFFF; --txt-dim:rgba(var(--txt-rgb),.62); --txt-faint:rgba(var(--txt-rgb),.42);
+  --g1:rgba(36,57,127,.85); --g2:rgba(var(--acc2-rgb),.10); --g3:rgba(var(--acc-rgb),.07);
+  --line:rgba(var(--acc-rgb),.22);
+  --gap:12px;
+  --cols:4;
+  --s:1.15;   /* מכפיל גודל טקסט, נכתב מהפאנל */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow-x:clip;overscroll-behavior-x:none}
+body{
+  background:var(--navy-0);
+  font-family:'Assistant',system-ui,'Segoe UI',Arial,sans-serif;
+  background:var(--navy-0);color:var(--txt);overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+.num{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+/* ---------------- stage ---------------- */
+.stage{
+  /* כל מידות הטקסט נמדדות מול הבמה (container) ולא מול החלון,
+     כדי שסימולציית מסך לד תהיה מדויקת */
+  container-type:size; container-name:stage;
+  --pad:clamp(14px,1.7cqw,32px);
+  --hdr-h:clamp(88px,12.5cqh,136px);
+  --fs-cardtitle: calc(clamp(13px,1.28cqw,22px) * var(--s));
+  --fs-chip:      calc(clamp(10px,.84cqw,14px) * var(--s));
+  --fs-cardtotal: calc(clamp(20px,2.3cqw,38px) * var(--s));
+  --fs-rowname:   calc(clamp(12px,1.12cqw,21px) * var(--s));
+  --fs-rowgoal:   calc(clamp(12px,1.12cqw,21px) * var(--s));
+  --fs-lname:     calc(clamp(14px,1.38cqw,28px) * var(--s));
+  --fs-lgoal:     calc(clamp(15px,1.48cqw,30px) * var(--s));
+  --fs-lsrc:      calc(clamp(12px,1.08cqw,20px) * var(--s));
+  position:relative;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1200px 600px at 50% -14%, var(--g1), transparent 70%),
+    radial-gradient(900px 500px at 100% 112%, var(--g2), transparent 70%),
+    radial-gradient(800px 500px at 0% 100%, var(--g3), transparent 70%),
+    linear-gradient(var(--navy-1) 0%, var(--navy-0) 60%);
+}
+.sweep{position:absolute;inset:-30% -60%;pointer-events:none;z-index:0;
+  background:linear-gradient(105deg,transparent 40%,rgba(var(--acc-rgb),.06) 48%,rgba(var(--txt-rgb),.07) 50%,rgba(var(--acc-rgb),.05) 52%,transparent 60%);
+  animation:sweep 11s linear infinite}
+@keyframes sweep{from{transform:translateX(-30%)}to{transform:translateX(30%)}}
+.bokeh{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bokeh i{position:absolute;display:block;border-radius:50%;background:rgba(var(--acc-rgb),.35);filter:blur(1px);opacity:.22;animation:float 14s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+
+/* ---------------- header ---------------- */
+.hdr{position:relative;z-index:2;flex:0 0 auto;height:var(--hdr-h);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  gap:clamp(10px,2cqw,34px);padding:4px var(--pad) 0}
+.hdr-side{display:flex;align-items:center;gap:clamp(8px,1.2cqw,18px);min-width:0}
+.hdr-start{justify-content:flex-start}
+.hdr-end{justify-content:flex-end;flex-direction:row-reverse}
+.brand{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.brand-fallback{height:clamp(34px,4.6cqh,54px);padding:0 18px;display:flex;align-items:center;border-radius:999px;
+  background:linear-gradient(180deg,var(--gold-lite),var(--gold));color:var(--on-acc);font-weight:800;
+  font-size:calc(clamp(13px,1.3cqw,19px) * var(--s));white-space:nowrap}
+.live{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
+  background:rgba(var(--txt-rgb),.06);border:1px solid rgba(var(--txt-rgb),.12);
+  font-size:calc(11px * var(--s));font-weight:700;color:var(--txt-dim)}
+.live b{width:7px;height:7px;border-radius:50%;background:#FF4D4D;animation:pulse 1.9s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,77,.7)}70%{box-shadow:0 0 0 7px rgba(255,77,77,0)}100%{box-shadow:0 0 0 0 rgba(255,77,77,0)}}
+
+.stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-width:clamp(104px,11cqw,164px);padding:7px clamp(10px,1.1cqw,18px);border-radius:14px;
+  background:rgba(var(--txt-rgb),.045);border:1px solid rgba(var(--txt-rgb),.10);border-top-color:rgba(var(--acc2-rgb),.26)}
+.stat-v{font-size:min(calc(clamp(20px,2.5cqw,38px) * var(--s)), 4.4cqh);font-weight:800;line-height:1;color:var(--ice)}
+.stat--goal .stat-v{color:var(--gold-lite)}
+.stat-k{font-size:calc(clamp(10px,.84cqw,13px) * var(--s));font-weight:600;color:var(--txt-faint);white-space:nowrap}
+
+.core{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 clamp(4px,1cqw,14px)}
+.core-k{font-size:calc(clamp(10px,.92cqw,14px) * var(--s));font-weight:700;letter-spacing:.2em;color:rgba(var(--acc-rgb),.72)}
+.core-v{display:flex;align-items:baseline;gap:.14em;line-height:.92;font-weight:800;color:var(--gold);
+  font-size:min(calc(clamp(40px,5.9cqw,100px) * var(--s)), 9.4cqh);text-shadow:0 0 36px rgba(var(--acc-rgb),.28)}
+.core-v .cur{font-size:.52em;font-weight:700;color:var(--gold-lite);opacity:.9}
+.core::after{content:"";width:min(100%,560px);height:2px;margin-top:4px;
+  background:linear-gradient(90deg,transparent,rgba(var(--acc-rgb),.55),transparent)}
+.clock{font-size:calc(clamp(14px,1.5cqw,22px) * var(--s));font-weight:700;color:var(--txt-dim);letter-spacing:.04em}
+.charidy{display:grid;place-items:center;flex:0 0 auto;
+  width:clamp(44px,5.4cqh,64px);height:clamp(44px,5.4cqh,64px)}
+.charidy img{width:100%;height:100%;object-fit:contain;display:block;
+  filter:var(--logo-filter,none);opacity:.92}
+.rule{position:relative;z-index:2;height:1px;margin:0 var(--pad);
+  background:linear-gradient(90deg,transparent,var(--line),transparent)}
+
+/* ---------------- board ---------------- */
+.board{position:relative;z-index:2;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:var(--pad) var(--pad) 0}
+.viewport{flex:1 1 auto;min-height:0;overflow:hidden;direction:ltr}
+.track{display:flex;height:100%;transition:transform .62s cubic-bezier(.65,.02,.2,1)}
+.slide{flex:0 0 100%;min-width:100%;height:100%;direction:rtl}
+
+/* --- מצב א: עמודות לפי סניף --- */
+.slide--cols{display:grid;grid-auto-flow:column;grid-template-rows:100%;
+  grid-auto-columns:calc((100% - ((var(--cols) - 1) * var(--gap))) / var(--cols));
+  gap:var(--gap);justify-content:center}
+.card{display:flex;flex-direction:column;min-height:0;overflow:hidden;border-radius:18px;padding:clamp(10px,1.1cqw,18px);
+  background:
+    linear-gradient(180deg, rgba(var(--house-rgb,247,211,92),.16), rgba(var(--house-rgb,247,211,92),.045) 42%, transparent 78%),
+    linear-gradient(180deg, rgba(var(--txt-rgb),.055), rgba(var(--txt-rgb),.015));
+  border:1px solid rgba(var(--house-rgb,247,211,92),.26);
+  border-top:3px solid var(--house,var(--line));
+  box-shadow:0 10px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(var(--txt-rgb),.05),
+             0 0 34px -14px rgba(var(--house-rgb,247,211,92),.55)}
+.card--empty{box-shadow:0 10px 30px rgba(0,0,0,.24)}
+.card--empty{background:
+    linear-gradient(180deg, rgba(var(--house-rgb,247,211,92),.08), transparent 60%),
+    linear-gradient(180deg, rgba(var(--txt-rgb),.03), rgba(var(--txt-rgb),.008))}
+.card-img{display:block;width:100%;max-height:calc(clamp(42px,6cqh,96px) * var(--s));
+  object-fit:contain;border-radius:10px;margin-bottom:8px;background:rgba(var(--txt-rgb),.05)}
+.card-title{font-size:var(--fs-cardtitle);font-weight:700;line-height:1.25;text-align:center;
+  min-height:calc(2 * 1.25em);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-title::after{content:"";display:block;width:46px;height:3px;border-radius:2px;margin:6px auto 0;
+  background:var(--house,var(--gold));opacity:.9}
+.card-meta{display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:999px;
+  font-size:var(--fs-chip);font-weight:700;white-space:nowrap;
+  background:rgba(var(--acc2-rgb),.12);border:1px solid rgba(var(--acc2-rgb),.26);color:var(--acc2-lite)}
+.chip--goal{background:rgba(var(--acc-rgb),.12);border-color:rgba(var(--acc-rgb),.3);color:var(--gold-lite)}
+.chip b{font-weight:800}
+.chip svg{width:1.25em;height:1.25em;display:block;flex:0 0 auto}
+.card-total{text-align:center;margin-top:10px;padding-bottom:10px;
+  border-bottom:1px solid rgba(var(--house-rgb,255,255,255),.28)}
+.card-total .k{display:block;font-size:calc(clamp(9px,.76cqw,12px) * var(--s));font-weight:700;letter-spacing:.16em;color:var(--txt-faint)}
+.card-total .v{display:flex;align-items:baseline;justify-content:center;gap:.14em;margin-top:2px;
+  font-size:var(--fs-cardtotal);font-weight:800;line-height:1.05;color:var(--gold)}
+.card-total .v .cur{font-size:.58em;font-weight:700;opacity:.85}
+.card--empty .card-total .v{color:rgba(var(--txt-rgb),.3)}
+
+.rows-wrap{position:relative;flex:1 1 auto;min-height:0;margin-top:10px;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:rgba(var(--acc-rgb),.5) transparent;overscroll-behavior:contain}
+.rows-wrap::-webkit-scrollbar{width:7px}
+.rows-wrap::-webkit-scrollbar-thumb{background:rgba(var(--acc-rgb),.45);border-radius:4px}
+.rows-wrap::-webkit-scrollbar-track{background:transparent}
+.rows-wrap.is-overflow::after{content:"";position:absolute;inset:auto 0 0 0;height:38px;pointer-events:none;
+  background:linear-gradient(transparent,rgba(var(--bg-rgb),.94))}
+.rows{display:flex;flex-direction:column;gap:6px;list-style:none}
+.rows.is-marquee{animation:marquee var(--dur,22s) linear infinite}
+@keyframes marquee{0%,8%{transform:translateY(0)}92%,100%{transform:translateY(var(--shift,0))}}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;
+  gap:clamp(8px,.7cqw,14px);padding:7px clamp(11px,.9cqw,18px);border-radius:11px;
+  min-height:calc(34px * var(--s));
+  background:rgba(var(--house-rgb,255,255,255),.09);
+  border:1px solid rgba(var(--house-rgb,255,255,255),.16)}
+.row-name{font-size:var(--fs-rowname);font-weight:600;line-height:1.2;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.row-goal{font-size:var(--fs-rowgoal);font-weight:800;color:var(--gold-lite);white-space:nowrap}
+.row--none .row-goal{color:var(--txt-faint);font-weight:700}
+.row--under{opacity:.58;background:rgba(var(--txt-rgb),.028)}
+.row--under .row-goal{color:rgba(var(--txt-rgb),.62)}
+.rows-sep{display:flex;align-items:center;gap:7px;margin:3px 1px 1px;list-style:none;
+  font-size:calc(clamp(8.5px,.68cqw,11px) * var(--s));font-weight:700;color:rgba(var(--txt-rgb),.34);white-space:nowrap}
+.rows-sep::before,.rows-sep::after{content:"";height:1px;flex:1;background:rgba(var(--txt-rgb),.12)}
+.card-hidden{margin-top:6px;text-align:center;font-size:calc(clamp(9px,.74cqw,12px) * var(--s));
+  font-weight:700;color:rgba(var(--txt-rgb),.34)}
+.empty{flex:1 1 auto;display:flex;align-items:flex-start;justify-content:center;text-align:center;
+  padding-top:clamp(18px,4cqh,46px);font-size:calc(clamp(11px,.92cqw,16px) * var(--s));line-height:1.5;color:var(--txt-faint)}
+
+/* --- מצב ב: כל היעדים, עמודות מלמעלה למטה --- */
+.slide--list{display:grid;grid-auto-flow:column;
+  grid-template-rows:repeat(var(--lr,10),minmax(0,1fr));
+  grid-auto-columns:calc((100% - ((var(--lc,3) - 1) * var(--gap))) / var(--lc,3));
+  gap:var(--gap);justify-content:center}
+.lrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:clamp(8px,.9cqw,16px);
+  padding-block:7px;padding-inline-start:0;padding-inline-end:clamp(14px,1.2cqw,26px);
+  border-radius:14px;overflow:hidden;
+  background:
+    linear-gradient(90deg, rgba(var(--house-rgb,255,255,255),.17), rgba(var(--house-rgb,255,255,255),.04) 55%, transparent),
+    linear-gradient(180deg, rgba(var(--txt-rgb),.07), rgba(var(--txt-rgb),.02));
+  border:1px solid rgba(var(--house-rgb,255,255,255),.2);
+  box-shadow:0 6px 18px rgba(0,0,0,.24);animation:pop .5s backwards}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lrow--fresh{box-shadow:0 6px 18px rgba(0,0,0,.24),inset 0 0 0 1px rgba(var(--acc-rgb),.4)}
+.lrow-bar{width:calc(7px * var(--s));align-self:stretch;flex:0 0 auto;
+  margin-inline-end:clamp(4px,.4cqw,9px);border-radius:0 3px 3px 0;
+  background:var(--house,var(--gold))}
+.lrow-new{display:inline-block;margin-inline-start:7px;padding:1px 8px;border-radius:999px;
+  font-size:calc(10px * var(--s));font-weight:800;color:var(--on-acc);vertical-align:middle;
+  background:linear-gradient(180deg,var(--gold-lite),var(--gold))}
+.lrow-main{min-width:0;min-height:0;display:flex;flex-direction:column;gap:2px}
+.lrow-name{font-size:var(--fs-lname);font-weight:700;line-height:1.18;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.lrow-src{font-size:var(--fs-lsrc);line-height:1.3;font-weight:700;color:var(--house,var(--ice));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow-goal{display:flex;align-items:baseline;gap:.12em;font-size:var(--fs-lgoal);font-weight:800;color:var(--gold);white-space:nowrap}
+.lrow-goal .cur{font-size:.58em;font-weight:700;opacity:.85}
+.lrow--under{opacity:.6}
+.lrow--under .lrow-goal{color:rgba(var(--txt-rgb),.66)}
+.lrow--under .lrow-bar{background:rgba(var(--txt-rgb),.2)}
+.list-empty{grid-column:1/-1;grid-row:1/3;display:grid;place-items:center;color:var(--txt-faint);
+  font-size:calc(clamp(13px,1.1cqw,19px) * var(--s))}
+
+/* ---------------- pager ---------------- */
+.pager{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  gap:clamp(10px,1.4cqw,20px);padding:10px var(--pad) 12px}
+.pager-btn{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;cursor:pointer;
+  background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.14);color:var(--txt);font-size:16px;line-height:1;
+  transition:background .2s,transform .2s}
+.pager-btn:hover{background:rgba(var(--acc-rgb),.16);transform:translateY(-1px)}
+.pager-btn.is-paused{background:var(--gold);color:var(--on-acc);border-color:var(--gold)}
+.dots{display:flex;align-items:center;gap:7px}
+.dot{position:relative;width:34px;height:6px;border-radius:999px;cursor:pointer;overflow:hidden;background:rgba(var(--txt-rgb),.16);border:0}
+.dot--list{background:rgba(var(--acc2-rgb),.2)}
+.dot span{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--gold-lite),var(--gold))}
+.dot--list span{background:linear-gradient(90deg,var(--acc2-lite),var(--ice))}
+.dot.is-on span{width:100%;transition:width var(--hold,10s) linear}
+.dot.is-on.is-paused span{transition:none}
+.viewname{font-size:calc(clamp(11px,.95cqw,15px) * var(--s));font-weight:700;color:var(--txt-dim);white-space:nowrap;min-width:clamp(150px,15cqw,250px);text-align:center}
+
+/* ---------------- פאנל ניהול ---------------- */
+.cp-btn{position:fixed;bottom:14px;right:14px;z-index:40;width:40px;height:40px;border-radius:50%;cursor:pointer;
+  background:rgba(var(--acc-rgb),.16);border:1px solid rgba(var(--acc-rgb),.4);color:var(--gold-lite);font-size:18px;
+  box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.cp-btn:hover{background:var(--gold);color:var(--on-acc)}
+.cp{position:fixed;top:0;right:0;bottom:0;z-index:39;width:min(372px,100vw);overflow:auto;
+  padding:16px 18px 30px;background:rgba(var(--bg-rgb),.985);border-left:1px solid var(--line);
+  transform:translateX(104%);transition:transform .34s cubic-bezier(.65,.02,.2,1);
+  box-shadow:-22px 0 60px rgba(0,0,0,.55);font-size:13px}
+.cp.is-open{transform:none}
+.cp-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cp-top h3{font-size:15px;color:var(--gold-lite)}
+.cp-x{width:28px;height:28px;border-radius:50%;cursor:pointer;background:rgba(var(--txt-rgb),.08);
+  border:1px solid rgba(var(--txt-rgb),.16);color:var(--txt);font-size:14px}
+.cp-grp{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(var(--txt-rgb),.08)}
+.cp-grp>h4{font-size:12px;letter-spacing:.08em;color:var(--ice);margin-bottom:8px}
+.cp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0;min-height:28px}
+.cp-row>span:first-child{font-size:12.5px;color:rgba(var(--txt-rgb),.82);line-height:1.3}
+.cp-val{font-size:12px;font-weight:800;color:var(--gold-lite);min-width:46px;text-align:left}
+.cp input[type=range]{width:124px;accent-color:var(--gold);background:transparent}
+.cp input[type=number]{width:96px;padding:6px 8px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:800;
+  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.18);color:var(--gold-lite);text-align:center}
+.seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.seg button{padding:5px 10px;border-radius:7px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.14);color:var(--txt);line-height:1}
+.seg button.is-on{background:var(--gold);border-color:var(--gold);color:var(--on-acc)}
+.sw{position:relative;width:42px;height:23px;border-radius:999px;cursor:pointer;flex:0 0 auto;
+  background:rgba(var(--txt-rgb),.14);border:1px solid rgba(var(--txt-rgb),.18);transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;
+  background:var(--txt);transition:transform .2s}
+.sw.is-on{background:var(--gold);border-color:var(--gold)}
+.sw.is-on::after{transform:translateX(-19px);background:var(--on-acc)}
+.cp-out{font-size:11.5px;line-height:1.65;color:rgba(var(--txt-rgb),.72);background:rgba(var(--acc2-rgb),.08);
+  border:1px solid rgba(var(--acc2-rgb),.18);padding:9px 11px;border-radius:10px;margin-top:8px}
+.cp-out b{color:var(--gold-lite)}
+.cp-actions{display:flex;gap:8px;margin-top:6px}
+.cp-actions button{flex:1;padding:9px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+  background:rgba(var(--acc-rgb),.14);border:1px solid rgba(var(--acc-rgb),.32);color:var(--gold-lite)}
+.cp input[type=color]{width:46px;height:30px;padding:0;border:1px solid rgba(var(--txt-rgb),.22);
+  border-radius:8px;background:transparent;cursor:pointer}
+.cp input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+.cp input[type=color]::-webkit-color-swatch{border:none;border-radius:6px}
+.pal{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:4px}
+.pal button{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:9px;cursor:pointer;
+  font-family:inherit;font-size:11.5px;font-weight:700;text-align:right;
+  background:rgba(var(--txt-rgb),.06);border:1px solid rgba(var(--txt-rgb),.14);color:var(--txt)}
+.pal button:hover{border-color:var(--gold)}
+.pal i{display:flex;flex:0 0 auto;border-radius:5px;overflow:hidden;border:1px solid rgba(var(--txt-rgb),.2)}
+.pal i s{width:11px;height:17px;display:block}
+.cp-file{display:inline-flex;align-items:center;padding:7px 13px;border-radius:9px;cursor:pointer;
+  font-size:12px;font-weight:700;background:rgba(var(--acc-rgb),.14);
+  border:1px solid rgba(var(--acc-rgb),.32);color:var(--gold-lite)}
+.ctr{margin-top:8px;font-size:11.5px;line-height:1.75;color:rgba(var(--txt-rgb),.72);
+  background:rgba(var(--txt-rgb),.04);border:1px solid rgba(var(--txt-rgb),.1);border-radius:10px;padding:9px 11px}
+.ctr b{font-weight:800}
+.ok{color:#6EE7A8}.warn{color:#FFC866}.bad{color:#FF8A8A}
+.houses{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.house-row{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:9px;background:rgba(var(--txt-rgb),.05);
+  border:1px solid rgba(var(--txt-rgb),.1)}
+.house-row>span{font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.house-row input[type=color]{width:34px;height:24px}
+.house-row .mini{padding:4px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
+  background:rgba(var(--acc-rgb),.14);border:1px solid rgba(var(--acc-rgb),.3);color:var(--gold-lite)}
+.house-row img{width:34px;height:20px;object-fit:contain;border-radius:4px;background:rgba(var(--txt-rgb),.1)}
+/* ===== מופע פרסום: מסגרת שמציגה שם וסכום של שגריר שפורסם זה עתה =====
+   צבעי המסגרת נגזרים מצבע הבית (--house). כשכרטיס הבית מוצג, המופע יושב
+   בתוכו מתחת ל"סך היעדים". אחרת הוא צף במרכז הבמה. */
+.spot{position:absolute;z-index:40;pointer-events:none;display:none;container-type:size}
+.spot.is-on{display:block}
+.spot--float{left:50%;top:50%;width:max(34cqw,min(520px,92cqw));height:max(26cqh,190px);transform:translate(-50%,-50%)}
+.stage.is-stacked .spot--float{position:fixed;width:90vw;height:max(30vh,190px)}
+.spot-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:7cqh 6cqw;text-align:center;border-radius:22px;overflow:hidden;
+  background:
+    radial-gradient(120% 130% at 50% 0%,rgba(var(--house-rgb),.42),rgba(var(--house-rgb),.12) 55%,transparent 82%),
+    linear-gradient(180deg,rgb(var(--bg-rgb)),rgb(var(--bg-rgb)));
+  border:2px solid var(--house);
+  box-shadow:0 0 0 4px rgba(var(--bg-rgb),.9),0 0 0 6px rgba(var(--house-rgb),.45),
+    inset 0 1px 0 rgba(255,255,255,.22),0 26px 70px rgba(0,0,0,.65),0 0 90px rgba(var(--house-rgb),.5);
+  animation:spotIn .6s cubic-bezier(.2,1.35,.4,1) both}
+.spot-in::before{content:'';position:absolute;inset:8px;border-radius:15px;pointer-events:none;
+  border:1px solid rgba(var(--house-rgb),.6);box-shadow:inset 0 0 26px rgba(var(--house-rgb),.16)}
+.spot-in::after{content:'';position:absolute;top:0;bottom:0;width:38%;left:-45%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.2),transparent);
+  animation:spotShine 1.5s .3s ease-out both}
+.spot.is-out .spot-in{animation:spotOut .4s ease both}
+.spot-tx{position:relative;display:flex;flex-direction:column;align-items:center;gap:2.5cqh;width:100%;min-width:0}
+.spot-house{position:relative;font-size:calc(min(4.6cqw,8cqh)*var(--k,1));font-weight:700;letter-spacing:.04em;color:var(--house)}
+.spot-name{position:relative;font-size:calc(min(12cqw,27cqh)*var(--k,1));font-weight:800;line-height:1.06;
+  color:rgb(var(--txt-rgb));text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.spot-goal{position:relative;display:flex;align-items:baseline;gap:.25em;direction:ltr;
+  font-size:calc(min(10cqw,21cqh)*var(--k,1));font-weight:800;line-height:1;color:var(--house);
+  text-shadow:0 0 26px rgba(var(--house-rgb),.55)}
+.spot-goal .cur{font-size:.6em}
+@keyframes spotIn{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+@keyframes spotOut{to{opacity:0;transform:scale(1.06)}}
+@keyframes spotShine{to{left:120%}}
+/* קונפטי: שכבה מעל הבמה, רצה עד שעוצרים. 150 חלקיקים מספיקים לתחושה
+   מלאה ולא מעמיסים על מחשב שמריץ גם את התצוגה וגם שיתוף מסך בזום. */
+/* בורר הבתים בנייד: הצופה בוחר בית אחד או את הרשימה הכללית מכל הבתים.
+   לא מוצג כלל במסך ההקרנה, שם הדפדוף האוטומטי עושה את העבודה. */
+.picker{display:none;gap:6px;overflow-x:auto;padding:8px var(--pad) 2px;scrollbar-width:none}
+.picker::-webkit-scrollbar{display:none}
+.stage.is-stacked .picker{display:flex;position:sticky;z-index:11;
+  top:var(--hdr-sticky,0px);background:var(--navy-0);padding-bottom:8px;
+  border-bottom:1px solid var(--line)}
+.pick{flex:0 0 auto;padding:7px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  font-family:inherit;font-size:13px;font-weight:700;color:var(--txt);
+  background:rgba(var(--house-rgb,var(--txt-rgb)),.12);
+  border:1px solid rgba(var(--house-rgb,var(--txt-rgb)),.45)}
+.pick.is-on{background:var(--house,var(--gold));color:var(--on-house,var(--on-acc));
+  border-color:var(--house,var(--gold))}
+/* מסך "מלא": מוצג למכשיר מהקהל שהגיע אחרי התקרה. */
+.full{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:28px;text-align:center;background:var(--navy-0)}
+body.is-full .full{display:flex}
+body.is-full .stage,body.is-full .cp-btn{display:none!important}
+.full h2{margin:0;font-size:22px;font-weight:800;color:var(--gold)}
+.full p{margin:0;font-size:15px;line-height:1.6;color:var(--txt-dim);max-width:30ch}
+.full button{margin-top:6px;padding:12px 22px;border-radius:12px;cursor:pointer;font-family:inherit;
+  font-size:15px;font-weight:800;background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
+.confetti{position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none}
+.confetti.is-on{display:block}
+.conf-tag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:46;display:none;
+  padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;
+  background:rgba(var(--acc-rgb),.2);border:1px solid rgba(var(--acc-rgb),.45);color:var(--gold-lite)}
+.house-row.is-off{opacity:.5}
+.house-row .sw{flex:none}
+.cp-link{display:block;margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11px;direction:ltr;text-align:left;
+  word-break:break-all;color:var(--gold-lite);background:rgba(var(--txt-rgb),.06);border:1px solid rgba(var(--txt-rgb),.12)}
+.cp details{margin-top:4px}
+.cp summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ice);padding:6px 0}
+.cp details p,.cp details li{font-size:11.5px;line-height:1.6;color:rgba(var(--txt-rgb),.72)}
+.cp details ul{padding-right:16px;margin:4px 0 8px}
+.cp code{background:rgba(var(--txt-rgb),.09);padding:1px 5px;border-radius:4px;font-size:11px;direction:ltr;display:inline-block}
+
+/* הפריסה נשארת תמיד שורה אחת. ברוחב קטן מצמצמים תוכן, לא שוברים שורות.
+   נמדד מול הבמה, כך שסימולציית לד לא מושפעת מגודל החלון. */
+@container stage (max-width:1100px){ .clock{display:none} }
+@container stage (max-width:860px){ .charidy{display:none} .stat{min-width:84px;padding:5px 9px} }
+@container stage (max-width:620px){ .live{display:none} .stat-k{font-size:9px} }
+
+/* ---------------- מצב נייד: גלילה אנכית, הכל פרוס ---------------- */
+body.is-stacked{overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
+/* overflow-x:clip: שכבות הרקע רחבות מהמסך, ובלי זה הדף נגרר לצדדים בנייד */
+.stage.is-stacked{height:auto;min-height:100dvh;overflow:visible;overflow-x:clip;max-width:100vw;container-type:inline-size}
+.stage.is-stacked .board{padding-bottom:var(--pad)}
+.stage.is-stacked .viewport{overflow:visible;direction:rtl}
+.stage.is-stacked .track{display:block;transform:none!important;transition:none}
+.stage.is-stacked .slide{min-width:0;width:100%;height:auto;margin-bottom:18px}
+.stage.is-stacked .slide--cols{grid-auto-flow:row;grid-template-columns:1fr;grid-auto-columns:auto;grid-template-rows:none}
+.stage.is-stacked .slide--list{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none}
+.stage.is-stacked .card{min-height:0}
+.stage.is-stacked .rows-wrap{overflow:visible}
+.stage.is-stacked .rows-wrap.is-overflow::after{display:none}
+.stage.is-stacked .rows.is-marquee{animation:none}
+.stage.is-stacked .lrow{min-height:58px}
+.stage.is-stacked .pager{display:none}
+.stage.is-stacked .hdr{position:sticky;top:0;z-index:12;background:var(--navy-0);
+  box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.stack-head{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:4px 2px 8px;
+  font-size:calc(14px * var(--s));font-weight:800;color:var(--gold-lite)}
+.stack-head::after{content:"";height:1px;flex:1;background:var(--line)}
+@container stage (max-width:600px){
+  .stage.is-stacked .hdr{grid-template-columns:1fr;gap:6px;height:auto;padding:10px var(--pad)}
+  .stage.is-stacked .hdr-side{justify-content:center}
+  .stage.is-stacked .hdr-end{flex-direction:row}
+  .stage.is-stacked .core-v{font-size:calc(40px * var(--s))}
+}
+
+
+/* ---------------- ממשק הניהול (אותו קובץ, נתיב אחר) ---------------- */
+body.is-admin{overflow:auto;background:var(--navy-0)}
+body.is-admin .stage,body.is-admin .fit-tag{display:none!important}
+/* הפאנל זמין גם במסך התצוגה וגם מתוך ממשק הניהול.
+   בנייד אין גלגל שיניים: הצופה מהקהל לא צריך הגדרות, והכפתור רק מפריע. */
+body.is-admin .cp-btn{display:none!important}
+body.is-stacked .cp-btn{display:none!important}
+body.is-stacked .cp{display:none!important}
+.adm{display:none;min-height:100dvh;padding:0 0 90px}
+body.is-admin .adm{display:block}
+.adm-top{position:sticky;top:0;z-index:20;padding:12px 14px 10px;
+  background:linear-gradient(var(--navy-0) 78%,transparent);
+  border-bottom:1px solid rgba(var(--acc-rgb),.2)}
+.adm-title{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800}
+.adm-title span{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:rgba(var(--acc-rgb),.16);border:1px solid rgba(var(--acc-rgb),.35);color:var(--gold-lite)}
+/* בורר מצב הפרסום. גדול ובולט, כי זאת הפעולה שנוגעים בה תחת לחץ. */
+.adm-mode{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.adm-mode button{flex:1 1 140px;padding:12px 10px;border-radius:12px;cursor:pointer;font-family:inherit;
+  font-size:14px;font-weight:800;background:rgba(var(--txt-rgb),.07);
+  border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt-dim)}
+.adm-mode button.on{background:var(--gold);border-color:var(--gold);color:var(--on-acc)}
+.adm-mode button#modeAuto.on{background:#6EE7A8;border-color:#6EE7A8;color:#06220F}
+.adm-mode i{flex:1 1 100%;font-style:normal;font-size:11.5px;color:var(--txt-faint)}
+.adm-sum{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.adm-kpi{flex:1 1 90px;min-width:90px;padding:8px 10px;border-radius:12px;text-align:center;
+  background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.12)}
+.adm-kpi b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.adm-kpi i{font-style:normal;font-size:11px;color:var(--txt-faint)}
+.adm-kpi.k-wait b{color:#FFC866}.adm-kpi.k-live b{color:#6EE7A8}.adm-kpi.k-sum b{color:var(--gold)}
+.adm-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.adm-tools input[type=search]{flex:1 1 150px;min-width:130px;padding:9px 12px;border-radius:10px;
+  font-family:inherit;font-size:14px;background:rgba(var(--txt-rgb),.07);
+  border:1px solid rgba(var(--txt-rgb),.16);color:var(--txt)}
+.adm-tools button{padding:9px 13px;border-radius:10px;cursor:pointer;font-family:inherit;
+  font-size:13px;font-weight:700;background:rgba(var(--acc-rgb),.14);
+  border:1px solid rgba(var(--acc-rgb),.32);color:var(--gold-lite)}
+.adm-tools button.on{background:var(--gold);color:var(--on-acc);border-color:var(--gold)}
+/* רשימות נפתחות: חלונית הבחירה של מערכת ההפעלה לא יורשת את הצבעים של
+   הדף, ולכן הטקסט הלבן יצא לבן על לבן. צבע מפורש גם ל-select וגם ל-option. */
+.adm-tools select,.adm-off select{padding:9px 10px;border-radius:10px;font-family:inherit;font-size:13px;
+  font-weight:700;background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);color:#fff}
+select option,.adm-off select option,.adm-tools select option{background:#101a3d;color:#fff}
+/* חלון: בנייד אין מקום לפרוש הכול על המסך, ולכן הגדרות שנוגעים בהן
+   פעם אחת באירוע יושבות בחלון שנפתח בלחיצה. */
+.mdl{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(2px)}
+.mdl.is-on{display:flex}
+.mdl-box{width:min(460px,100%);max-height:86vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;
+  background:var(--navy-0);border:1px solid rgba(var(--txt-rgb),.18);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mdl-h{padding:14px 16px;font-size:15px;font-weight:800;color:var(--gold);
+  border-bottom:1px solid rgba(var(--txt-rgb),.12)}
+.mdl-b{padding:12px 16px;overflow:auto;flex:1 1 auto}
+.mdl-f{display:flex;gap:8px;padding:12px 16px;border-top:1px solid rgba(var(--txt-rgb),.12)}
+.mdl-f button{flex:1;padding:12px;border-radius:11px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:800}
+.mdl-f .ok{background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
+.mdl-f .no{background:rgba(var(--txt-rgb),.08);border:1px solid rgba(var(--txt-rgb),.2);color:var(--txt)}
+.mdl-row{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:11px;cursor:pointer;
+  border:1px solid rgba(var(--txt-rgb),.1);margin-bottom:6px;background:rgba(var(--house-rgb),.1)}
+.mdl-row .bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--house);
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:var(--on-house)}
+.mdl-row.on .bx{background:var(--house)}
+.mdl-row span{flex:1;font-size:13.5px;font-weight:700}
+.mdl-row small{font-size:11px;color:var(--txt-faint)}
+.mdl-fld{margin-bottom:10px}
+.mdl-fld label{display:block;font-size:12px;font-weight:700;color:var(--txt-dim);margin-bottom:4px}
+.mdl-fld input,.mdl-fld select{width:100%;padding:11px 12px;border-radius:10px;font-family:inherit;font-size:15px;
+  background:#101a3d;border:1px solid rgba(var(--txt-rgb),.2);color:#fff}
+.mdl-err{font-size:12px;font-weight:700;color:#FF8A8A;min-height:16px}
+/* רצועת הבתים: מראה בבירור מי מוצג על המסך הגדול ומאפשרת לכבות בלחיצה */
+.adm-houses{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.adm-hchip{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-size:12px;font-weight:700;color:var(--txt);
+  background:rgba(var(--house-rgb),.18);border:1px solid var(--house)}
+.adm-hchip.is-off{background:rgba(var(--txt-rgb),.05);border-color:rgba(var(--txt-rgb),.18);
+  color:var(--txt-faint);text-decoration:line-through}
+.adm-hchip .d{width:9px;height:9px;border-radius:50%;background:var(--house);flex:none}
+.adm-hchip.is-off .d{background:rgba(var(--txt-rgb),.25)}
+.adm-hchip u{text-decoration:none;font-size:11px;opacity:.75}
+/* הזנת יעד אופליין */
+.adm-off{margin-top:10px;padding:10px;border-radius:12px;
+  background:rgba(var(--acc-rgb),.07);border:1px solid rgba(var(--acc-rgb),.22)}
+.adm-off h5{margin:0 0 8px;font-size:12px;font-weight:800;color:var(--gold-lite)}
+.adm-off .f{display:flex;gap:6px;flex-wrap:wrap}
+.adm-off input{padding:9px 10px;border-radius:9px;font-family:inherit;font-size:13px;
+  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.16);color:var(--txt)}
+.adm-off .n{flex:2 1 150px;min-width:120px}.adm-off .h{flex:2 1 150px}.adm-off .g{flex:1 1 90px;min-width:84px}
+.adm-off button{padding:9px 16px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:13px;
+  font-weight:800;background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
+.adm-off p{margin:7px 0 0;font-size:11px;color:var(--txt-faint)}
+/* שורת הסיסמה של הניהול. שדה בתוך הדף ולא חלונית קופצת: בנייד חלונית
+   כזאת נחסמת לפעמים, ובמסך מלא היא עוצרת את כל הדף. */
+.adm-lock{display:none;margin-top:10px;padding:10px;border-radius:12px;align-items:center;gap:8px;flex-wrap:wrap;
+  background:rgba(255,200,102,.1);border:1px solid rgba(255,200,102,.32)}
+.adm-lock.is-on{display:flex}
+.adm-lock b{font-size:12.5px;color:#FFC866;flex:1 1 100%}
+.adm-lock input{flex:1 1 150px;min-width:130px;padding:9px 12px;border-radius:10px;font-family:inherit;font-size:14px;
+  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)}
+.adm-lock button{padding:9px 16px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;
+  font-weight:800;background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
+.adm-ok{font-size:11px;color:#6EE7A8;cursor:pointer;text-decoration:underline;margin-inline-start:auto}
+.adm-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-inline-start:6px;
+  background:rgba(var(--acc-rgb),.2);color:var(--gold-lite)}
+.adm-del{padding:5px 9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
+  background:rgba(255,120,120,.14);border:1px solid rgba(255,120,120,.35);color:#FF9A9A}
+#admConf.on{background:#FF4D6D;border-color:#FF4D6D;color:#fff}
+.adm-body{padding:12px 14px;max-width:820px;margin-inline:auto}
+.adm-house{margin-bottom:16px;border-radius:14px;overflow:hidden;
+  border:1px solid rgba(var(--house-rgb,255,255,255),.26);
+  background:linear-gradient(180deg,rgba(var(--house-rgb,255,255,255),.10),transparent 60%)}
+.adm-house-h{display:flex;align-items:center;gap:9px;padding:10px 12px;
+  border-bottom:1px solid rgba(var(--house-rgb,255,255,255),.22)}
+.adm-house-h b{flex:1;font-size:15px;font-weight:800;color:var(--house,var(--txt))}
+.adm-house-h small{font-size:11px;color:var(--txt-faint);white-space:nowrap}
+.adm-house-h button{padding:6px 11px;border-radius:8px;cursor:pointer;font-family:inherit;
+  font-size:12px;font-weight:700;background:rgba(var(--txt-rgb),.08);
+  border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)}
+.adm-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;
+  padding:11px 12px;border-top:1px solid rgba(var(--txt-rgb),.07)}
+.adm-row:first-of-type{border-top:0}
+.adm-row.is-wait{background:rgba(255,200,102,.07)}
+.adm-name{min-width:0;display:flex;flex-direction:column;gap:2px}
+.adm-name b{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.adm-name i{font-style:normal;font-size:11px;color:var(--txt-faint)}
+.adm-goal{font-size:15px;font-weight:800;color:var(--gold);white-space:nowrap}
+.adm-sw{position:relative;width:52px;height:29px;border-radius:999px;cursor:pointer;flex:0 0 auto;
+  background:rgba(var(--txt-rgb),.16);border:1px solid rgba(var(--txt-rgb),.2);transition:background .18s}
+.adm-sw::after{content:"";position:absolute;top:2px;right:2px;width:23px;height:23px;border-radius:50%;
+  background:#fff;transition:transform .18s}
+.adm-sw.on{background:#2FBF71;border-color:#2FBF71}
+.adm-sw.on::after{transform:translateX(-23px)}
+.adm-empty{padding:26px 14px;text-align:center;color:var(--txt-faint);font-size:14px;line-height:1.7}
+.adm-bar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;gap:9px;
+  padding:11px 14px calc(11px + env(safe-area-inset-bottom,0px));
+  background:rgba(var(--bg-rgb),.97);border-top:1px solid rgba(var(--acc-rgb),.25)}
+body.is-admin .adm-bar{display:flex}
+.adm-bar{display:none}
+.adm-bar button{flex:1;padding:13px;border-radius:12px;cursor:pointer;font-family:inherit;
+  font-size:14px;font-weight:800;border:1px solid rgba(var(--acc-rgb),.35);
+  background:rgba(var(--acc-rgb),.16);color:var(--gold-lite)}
+.adm-bar button.primary{background:var(--gold);color:var(--on-acc);border-color:var(--gold)}
+.adm-note{font-size:11.5px;line-height:1.6;color:var(--txt-faint);padding:0 14px 10px;max-width:820px;margin-inline:auto}
+.adm-store{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;
+  background:rgba(var(--txt-rgb),.08);border:1px solid rgba(var(--txt-rgb),.16)}
+
+/* ---------------- סימולציית רזולוציה קבועה ---------------- */
+body.is-fit{background:#000;overflow:hidden}
+.stage.is-fixed{position:absolute;top:0;right:0;transform-origin:top right}
+.fit-tag{position:fixed;top:10px;left:10px;z-index:38;padding:5px 11px;border-radius:999px;
+  font-size:11.5px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.2)}
+
+@media (prefers-reduced-motion:reduce){.sweep,.bokeh i,.rows.is-marquee,.lrow{animation:none}.track{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="sweep" aria-hidden="true"></div>
+  <div class="bokeh" id="bokeh" aria-hidden="true"></div>
+  <h1 class="sr-only">בית הגלגלים — חפ"ק יום הנתינה, תצוגה חיה</h1>
+
+  <header class="hdr">
+    <div class="hdr-side hdr-start">
+      <div class="brand">
+        <!-- DEV: להחליף ב-img של הלוגו האמיתי -->
+        <span class="brand-fallback">בית הגלגלים</span>
+        <span class="live"><b></b>חי<i id="freshTag" style="font-style:normal;opacity:.75"></i></span>
+      </div>
+      <div class="stat">
+        <span class="stat-v num" id="statListed">0</span>
+        <span class="stat-k">שגרירים ברשימה</span>
+      </div>
+    </div>
+
+    <div class="core">
+      <span class="core-k">סך כל היעדים</span>
+      <span class="core-v"><span class="num" id="grandTotal">0</span><span class="cur">₪</span></span>
+    </div>
+
+    <div class="hdr-side hdr-end">
+      <div class="charidy" id="charidyMark">
+        <img id="charidyImg" alt="Charidy בישראל">
+      </div>
+      <span class="clock num" id="clock">00:00:00</span>
+      <div class="stat stat--goal">
+        <span class="stat-v num" id="statGoals">0</span>
+        <span class="stat-k">שגרירים שלקחו יעד</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="picker" id="picker" aria-label="בחירת בית"></nav>
+
+  <div class="rule"></div>
+
+  <main class="board">
+    <div class="viewport" id="viewport"><div class="track" id="track"></div></div>
+  </main>
+
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+  <div class="spot" id="spot" aria-live="polite"></div>
+  <nav class="pager" id="pager" aria-label="דפדוף בין התצוגות">
+    <button class="pager-btn" id="next" aria-label="הבא">‹</button>
+    <div class="dots" id="dots"></div>
+    <button class="pager-btn" id="prev" aria-label="קודם">›</button>
+    <button class="pager-btn" id="pause" aria-label="השהיית ההחלפה">⏸</button>
+    <span class="viewname" id="viewname"></span>
+  </nav>
+</div>
+
+<div class="mdl" id="mdl" role="dialog" aria-modal="true">
+  <div class="mdl-box">
+    <div class="mdl-h" id="mdlH"></div>
+    <div class="mdl-b" id="mdlB"></div>
+    <div class="mdl-f">
+      <button class="no" id="mdlNo">ביטול</button>
+      <button class="ok" id="mdlOk">אישור</button>
+    </div>
+  </div>
+</div>
+
+<div class="full" id="full">
+  <h2>המסך עמוס כרגע</h2>
+  <p>נרשמו כבר כל המכשירים שהמסך הזה תומך בהם במקביל.
+     אפשר לצפות במסך הגדול באולם או בשיתוף המסך בזום, ולנסות שוב בעוד כמה דקות.</p>
+  <button onclick="location.reload()">נסה שוב</button>
+</div>
+
+<!-- ===================== ממשק הניהול ===================== -->
+<div class="adm" id="adm">
+  <div class="adm-top">
+    <div class="adm-title">ממשק ניהול פרסום <span id="admStore">מקומי</span>
+      <button id="admBack" style="margin-inline-start:auto;padding:6px 11px;border-radius:8px;cursor:pointer;
+        font-family:inherit;font-size:12px;font-weight:700;background:rgba(var(--txt-rgb),.08);
+        border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)">למסך</button>
+      <button id="admCfg" style="margin-inline-start:6px;padding:6px 11px;border-radius:8px;cursor:pointer;
+        font-family:inherit;font-size:12px;font-weight:800;background:var(--gold);
+        border:1px solid var(--gold);color:var(--on-acc)">&#9881; הגדרות תצוגה</button></div>
+    <div class="adm-mode">
+      <button id="modeManual">אישור ידני</button>
+      <button id="modeAuto">פרסום אוטומטי</button>
+      <i id="modeNote"></i>
+    </div>
+    <div class="adm-sum">
+      <div class="adm-kpi k-wait"><b id="kWait">0</b><i>ממתינים לאישור</i></div>
+      <div class="adm-kpi k-live"><b id="kLive">0</b><i>מפורסמים על המסך</i></div>
+      <div class="adm-kpi k-sum"><b id="kSum">0</b><i>סך היעדים המפורסמים</i></div>
+    </div>
+    <div class="adm-tools">
+      <input type="search" id="admQ" placeholder="חיפוש שם או בית">
+      <select id="admSort" aria-label="מיון הרשימה">
+        <option value="new">החדשים ראשונים</option>
+        <option value="old">הוותיקים ראשונים</option>
+        <option value="abc">לפי א־ב</option>
+        <option value="high">סכום גבוה לנמוך</option>
+        <option value="low">סכום נמוך לגבוה</option>
+      </select>
+      <button id="admFilter">רק ממתינים</button>
+      <button id="admOffBtn">+ יעד אופליין</button>
+      <button id="admHousesBtn">בתים על המסך</button>
+      <button id="admConf">&#127881; קונפטי</button>
+      <button id="admReload">רענון</button>
+    </div>
+    <div class="adm-lock" id="admLock">
+      <b id="admLockMsg">כדי לפרסם צריך להקליד את סיסמת הניהול</b>
+      <input type="password" id="admKey" placeholder="סיסמה" autocomplete="current-password">
+      <button id="admKeyOk">כניסה</button>
+    </div>
+  </div>
+  <div class="adm-body" id="admBody"></div>
+  <p class="adm-note" id="admNote"></p>
+  <div class="adm-bar">
+    <button id="admAll" class="primary">פרסם את כל הממתינים</button>
+    <button id="admNone">הסתר הכל</button>
+  </div>
+</div>
+
+<div class="fit-tag" id="fitTag" style="display:none"></div>
+<button class="cp-btn" id="cpBtn" aria-label="פאנל ניהול">&#9881;</button>
+
+<aside class="cp" id="cp" aria-label="פאנל ניהול תצוגה">
+  <div class="cp-top">
+    <h3>פאנל ניהול תצוגה</h3>
+    <button class="cp-x" id="cpX" aria-label="סגירה">&times;</button>
+  </div>
+
+  <div class="cp-grp">
+    <h4>מצב תצוגה</h4>
+    <div class="cp-row"><span>פורמט</span>
+      <div class="seg" id="segMode">
+        <button data-v="mobile">נייד</button><button data-v="barco">ברקו</button>
+        <button data-v="led">מסך לד</button><button data-v="custom">מותאם</button>
+      </div>
+    </div>
+    <div id="resBox">
+      <div class="cp-row"><span>רזולוציות מקובלות</span></div>
+      <div class="seg" id="segRes" style="justify-content:flex-start"></div>
+      <div class="cp-row"><span>רוחב × גובה</span>
+        <span style="display:flex;align-items:center;gap:5px">
+          <input type="number" id="ledW" min="320" max="7680" step="16" style="width:76px">
+          <b style="color:var(--txt-faint)">×</b>
+          <input type="number" id="ledH" min="240" max="4320" step="16" style="width:76px">
+        </span></div>
+    </div>
+    <div class="cp-out" id="modeOut"></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>תצוגה לפי בתים</h4>
+    <div class="cp-row"><span>מספר עמודות במסך</span>
+      <div class="seg" id="segHouseCols">
+        <button data-v="0">אוטו</button><button data-v="2">2</button><button data-v="3">3</button>
+        <button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button>
+      </div>
+    </div>
+    <div class="cp-row"><span>סדר השגרירים בכרטיס</span>
+      <div class="seg" id="segCardSort">
+        <button data-v="new">החדש ראשון</button><button data-v="high">סכום גבוה</button>
+      </div>
+    </div>
+    <div class="cp-row"><span>רוחב יעד לכרטיס<br><small style="color:rgba(var(--txt-rgb),.4)">רק במצב אוטו</small></span>
+      <input type="range" id="rCard" min="240" max="480" step="10"><span class="cp-val" id="vCard"></span></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>תצוגת כל היעדים</h4>
+    <div class="cp-row"><span>מספר עמודות</span>
+      <div class="seg" id="segListCols">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button>
+      </div>
+    </div>
+    <div class="cp-row"><span>שורות בכל עמודה</span>
+      <input type="range" id="rRows" min="5" max="20" step="1"><span class="cp-val" id="vRows"></span></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>אישור פרסום</h4>
+    <div class="cp-row"><span>אישור פרסום ידני<br><small style="color:rgba(var(--txt-rgb),.4)">רק מאושרים מופיעים</small></span>
+      <div class="sw" id="swApproval" role="switch"></div></div>
+    <div class="cp-row"><span>ספירה מלאה בכותרת<br><small style="color:rgba(var(--txt-rgb),.4)">גם הסכום סופר את מי שטרם פורסם</small></span>
+      <div class="sw" id="swCountAll" role="switch"></div></div>
+    <div class="cp-actions" style="margin-top:8px">
+      <a id="cpAdminOpen" target="_blank" rel="noopener" class="cp-btn-a"
+         style="flex:1;text-align:center;text-decoration:none;padding:9px 10px;border-radius:9px;font-weight:800;font-size:13px;background:var(--gold);color:var(--on-acc)">פתח ממשק ניהול</a>
+      <button id="cpAdminCopy">העתק קישור</button>
+    </div>
+    <code class="cp-link" id="cpAdminUrl"></code>
+  </div>
+
+  <div class="cp-grp">
+    <h4>מופע פרסום</h4>
+    <div class="cp-row"><span>הצג שם וסכום בגדול<br><small style="color:rgba(var(--txt-rgb),.4)">ברגע שמישהו מתפרסם</small></span>
+      <div class="sw" id="swSpot" role="switch"></div></div>
+    <div class="cp-row"><span>משך המופע</span>
+      <input type="range" id="rSpot" min="1" max="15" step="1"><span class="cp-val" id="vSpot"></span></div>
+    <div class="cp-actions" style="margin-top:8px"><button id="spotTest">הצג דוגמה</button></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>קונפטי</h4>
+    <div class="cp-row"><span>חגיגה על המסך<br><small style="color:rgba(var(--txt-rgb),.4)">רץ עד שעוצרים</small></span>
+      <div class="sw" id="swConf" role="switch"></div></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>סף יעד</h4>
+    <div class="cp-row"><span>אופן הטיפול</span>
+      <div class="seg" id="segThresh">
+        <button data-v="off">כבוי</button><button data-v="first">מעל הסף ראשונים</button><button data-v="only">רק מעל הסף</button>
+      </div>
+    </div>
+    <div class="cp-row"><span>סכום הסף</span>
+      <input type="number" id="nThresh" min="0" step="100"><span class="cp-val">₪</span></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>מיון ברשימת כל היעדים</h4>
+    <div class="cp-row"><span>סדר</span>
+      <div class="seg" id="segSort">
+        <button data-v="new">חדשים</button><button data-v="old">ישנים</button>
+        <button data-v="high">סכום גבוה</button><button data-v="low">סכום נמוך</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>תנועה בין המסכים</h4>
+    <div class="cp-row"><span>החלפה אוטומטית</span><div class="sw" id="swAuto" role="switch"></div></div>
+    <div class="cp-row"><span>משך כל מסך</span>
+      <input type="range" id="rHold" min="3" max="60" step="1"><span class="cp-val" id="vHold"></span></div>
+    <div class="cp-row"><span>אנימציית החלקה</span><div class="sw" id="swAnim" role="switch"></div></div>
+    <div class="cp-row"><span>גלילה אוטומטית ברשימה ארוכה</span><div class="sw" id="swMarq" role="switch"></div></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>מה נכנס לסבב</h4>
+    <div class="cp-row"><span>תצוגה לפי בתים</span><div class="sw" id="swHouses" role="switch"></div></div>
+    <div class="cp-row"><span>תצוגת כל היעדים</span><div class="sw" id="swAll" role="switch"></div></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>גודל וריווח</h4>
+    <div class="cp-row"><span>גודל טקסט</span>
+      <input type="range" id="rScale" min="0.8" max="1.6" step="0.05"><span class="cp-val" id="vScale"></span></div>
+    <div class="cp-row"><span>רווח בין כרטיסים</span>
+      <input type="range" id="rGap" min="4" max="28" step="1"><span class="cp-val" id="vGap"></span></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>בתים: הצגה, צבע ותמונת כותרת</h4>
+    <div class="houses" id="housesBox"></div>
+    <div class="cp-actions"><button id="housesReset">אפס צבעים ותמונות</button></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>צבעים</h4>
+    <div class="cp-row"><span>רקע</span><input type="color" id="cBg"></div>
+    <div class="cp-row"><span>טקסט ראשי</span><input type="color" id="cTxt"></div>
+    <div class="cp-row"><span>סכומים והדגשה</span><input type="color" id="cAcc"></div>
+    <div class="cp-row"><span>טקסט משני</span><input type="color" id="cMut"></div>
+    <div class="cp-row"><span>צבע משני לצ׳יפים</span><input type="color" id="cAcc2"></div>
+    <div class="ctr" id="ctrOut"></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>שילובים מומלצים</h4>
+    <div class="pal" id="palPresets"></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>התאמה לצבעי הלוגו</h4>
+    <div class="cp-row"><span>טען קובץ לוגו</span>
+      <label class="cp-file">בחר קובץ<input type="file" id="logoFile" accept="image/*" hidden></label></div>
+    <div id="logoOut"></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>נתונים</h4>
+    <div class="cp-row"><span>דוגמה: 12 בתים, 100 שגרירים</span><div class="sw" id="swDemo" role="switch"></div></div>
+    <div class="cp-out" id="cpOut"></div>
+  </div>
+
+  <div class="cp-actions">
+    <button id="cpAdmin" class="primary" style="background:var(--gold);color:var(--on-acc);border-color:var(--gold)">פתח ממשק ניהול</button>
+    <!-- אותו כפתור כמו בקבוצת "אישור פרסום": במסך התצוגה פותח את הניהול, בניהול פותח את המסך -->
+  </div>
+  <div class="cp-actions">
+    <button id="cpCopy">העתק הגדרות</button>
+    <button id="cpReset">איפוס</button>
+  </div>
+
+  <details>
+    <summary>הערות למפתחים</summary>
+    <p>הערכים בפאנל נשמרים ב-<code>localStorage</code> תחת <code>bhg.cfg14</code> ונטענים בכל פתיחה.
+       "העתק הגדרות" מעתיק JSON שאפשר להדביק כברירת מחדל בייצור.</p>
+    <p><b>מבנה הנתונים</b></p>
+    <p><code>campaigns[] = { id, title, url, ambassadors[] }</code><br>
+       <code>ambassadors[] = { id, name, goal, createdAt }</code></p>
+    <p><code>createdAt</code> חובה לתצוגת כל היעדים. בלעדיו אי אפשר למיין לפי "החדשים ביותר".</p>
+    <p><b>כותרת</b>: <code>listed = sum(ambassadors.length)</code> · <code>withGoal = count(goal&gt;0)</code> · <code>grand = sum(goal)</code></p>
+    <ul>
+      <li>הפריסה היא תמיד שורה אחת. מה שלא נכנס עובר לעמוד הבא בסליידר, אף פעם לא לשורה שנייה.</li>
+      <li>בכל כרטיס בית: סך היעדים בשקלים, כמה ברשימה, כמה לקחו יעד, ורשימה בסדר LIFO —
+          מי שלקח יעד אחרון מופיע ראשון. בלי מספור. ניתן להחליף ל"סכום גבוה" דרך <code>cardSort</code>.</li>
+      <li>בכל שורה ברשימה המעורבת: שם מלא, הבית שממנו הגיע, והסכום. המיון נשלט מהפאנל: חדשים, ישנים, סכום גבוה או סכום נמוך.</li>
+      <li>סף יעד: <code>threshMode</code> בערך <code>first</code> דוחף את מי שמתחת לסף לתחתית ומעמעם אותו, <code>only</code> מסתיר אותו לגמרי, <code>off</code> מבטל. הסף עצמו ב-<code>threshold</code>. פועל בשתי התצוגות. הסכומים והמונים בכותרת ובכרטיס תמיד מציגים את המספרים האמיתיים, גם כששורות מוסתרות.</li>
+      <li>לוגו Charidy: כרגע סימן טקסט מובנה. להחלפה בלוגו הרשמי, מלאו את הקבוע
+          <code>CHARIDY_LOGO_URL</code> בראש הסקריפט. לוגו בית הגלגלים מוחלף ב-<code>.brand-fallback</code>.</li>
+      <li>לכל בית יש צבע מזהה ותמונת כותרת. הצבע נבחר אוטומטית לפי מיקום ברשימה וניתן לדריסה
+          ב-<code>houseColors</code>. התמונה מגיעה מהשדה <code>image</code> בחוזה הנתונים,
+          או מהעלאה ידנית בפאנל ששומרת data URI ב-<code>houseImages</code>. בייצור משתמשים
+          בשדה <code>image</code> ולא בהעלאה.</li>
+      <li>ברשימת כל היעדים אין מספור. במקומו פס בצבע הבית, שם הבית בצבע שלו, ותג "חדש"
+          על הרשומה העדכנית ביותר.</li>
+      <li>מצבי תצוגה: <code>mobile</code> פורס הכל לגלילה אנכית בעמודה אחת ומכבה את הסליידר,
+          <code>barco</code> מתפרס על החלון, <code>led</code> ו-<code>custom</code> מרנדרים את הבמה
+          בדיוק ב-<code>ledW×ledH</code> ומקטינים אותה לחלון. כל מידות הטקסט מבוססות
+          <code>cqw/cqh</code> על ה-container של הבמה, ולכן הסימולציה מדויקת.</li>
+      <li>הפאנל הזה והנתונים הסינתטיים הם לפיתוח בלבד וצריכים לרדת בייצור.</li>
+    </ul>
+  </details>
+</aside>
+
+<script>
+/* ============================================================================
+ *  bhg-adapter.js — מתאם נתונים לחפ"ק של בית הגלגלים
+ * ----------------------------------------------------------------------------
+ *  כל הנתיבים והשדות נקראו מה-API האמיתי של Charidy ואומתו ב-11.12.2026.
+ *  לא נוחש כאן דבר.
+ *
+ *  שלושה מקורות, לכל אחד תפקיד:
+ *    1. campaigns  — אילו בתים קיימים ומה שמם
+ *    2. teams      — מי השגרירים ומי לקח יעד
+ *    3. donations  — מתי קרה משהו. זה המקור היחיד עם חותמת זמן
+ * ========================================================================== */
+
+const BHG_API      = 'https://api.charidy.com/api/v1';
+const BHG_PARENT   = 49050;     // קמפיין האב, BeitHaGalgalim
+const BHG_PAGE     = 50;        // limit לעמוד של teams
+const BHG_CAMP_PP  = 10;        // ה-API מחזיר 10 קמפיינים לעמוד, גם אם מבקשים יותר
+
+/* קמפיינים שאינם בתים. מזוהים לפי short_link ולא לפי כותרת, כי כותרת משתנה. */
+const BHG_EXCLUDE_SLUGS = ['beithagalgalim1'];   // הנהלה - בית הגלגלים
+
+/* ---------------------------------------------------------------------------
+ * 1. הבתים
+ *    GET /campaign/49050/campaigns?page=N&perPage=10&extend[]=...
+ *    { data: [ { id, attributes: { title, short_link, campaign_image, ... } } ], meta }
+ *
+ *    הגילוי דינמי בכוונה: ברגע שבית חדש ייקשר לגיבינג-דיי הוא יופיע לבד,
+ *    בלי לגעת בקוד.
+ * ------------------------------------------------------------------------- */
+/* גילוי שינוי זול. כל קריאה כזאת מחזירה כ-0.9KB, והכותרות x-total-teams
+   ו-x-campaign-total-goal מספרות כמה צוותים יש בבית ומה סך היעדים שלו.
+   די בהן כדי לדעת אם נרשם שגריר חדש או אם מישהו שינה יעד, בלי למשוך
+   את כל 400 הצוותים. המשיכה המלאה רצה רק כששינוי כזה נתפס. */
+let BHG_HOUSES_CACHE = null, BHG_HOUSES_AT = 0;
+async function bhgHousesCached(){
+  if(BHG_HOUSES_CACHE && Date.now() - BHG_HOUSES_AT < 300000) return BHG_HOUSES_CACHE;
+  BHG_HOUSES_CACHE = await bhgFetchHouses();
+  BHG_HOUSES_AT = Date.now();
+  return BHG_HOUSES_CACHE;
+}
+window.BHG_PROBE = async function(){
+  const houses = await bhgHousesCached();
+  const sigs = await Promise.all(houses.map(async h => {
+    try {
+      const r = await fetch(`${BHG_API}/campaign/${h.id}/teams?limit=1`, {cache:'no-store'});
+      return h.id + ':' + (r.headers.get('x-total-teams') || '?') +
+                    ':' + (r.headers.get('x-campaign-total-goal') || '?');
+    } catch(e){ return h.id + ':err'; }
+  }));
+  return houses.length + '#' + sigs.join('|');
+};
+
+async function bhgFetchHouses() {
+  const rows = [];
+  for (let page = 1; page <= 10; page++) {
+    const url = `${BHG_API}/campaign/${BHG_PARENT}/campaigns` +
+                `?page=${page}&perPage=${BHG_CAMP_PP}` +
+                `&extend[]=languages&extend[]=media&extend[]=campaign_stats&extend[]=metas`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`houses page ${page}: HTTP ${res.status}`);
+    const batch = (await res.json()).data;      // שים לב: data הוא null בעמוד ריק
+    if (!Array.isArray(batch) || !batch.length) break;
+    rows.push(...batch);
+    if (batch.length < BHG_CAMP_PP) break;
+  }
+  return rows
+    .map(c => {
+      const a = c.attributes || {};
+      return {
+        id:    c.id,
+        slug:  a.short_link || '',
+        title: (a.title || '').trim(),
+        image: a.campaign_image || null
+      };
+    })
+    .filter(h => h.title && !BHG_EXCLUDE_SLUGS.includes(h.slug));
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. השגרירים
+ *    GET /campaign/{id}/teams?limit=50&offset=0&sort=name
+ *    { data: [ { type:'team', id, attributes: { name, goal, donated, hidden, ... } } ] }
+ *
+ *    אין meta עם סך הכל, לכן מעמדים עד שעמוד מחזיר פחות מ-limit.
+ *    ל-team אין שום שדה זמן. goal_due_date קיים אבל null.
+ * ------------------------------------------------------------------------- */
+async function bhgFetchTeams(campaignId) {
+  const out = [];
+  for (let offset = 0; offset < 3000; offset += BHG_PAGE) {
+    const url = `${BHG_API}/campaign/${campaignId}/teams?limit=${BHG_PAGE}&offset=${offset}&sort=name`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`teams ${campaignId}@${offset}: HTTP ${res.status}`);
+    const batch = (await res.json()).data;
+    if (!Array.isArray(batch) || !batch.length) break;
+    out.push(...batch);
+    if (batch.length < BHG_PAGE) break;
+  }
+  return out;
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. חותמות הזמן
+ *    GET /campaign/{id}/donations?limit=200&offset=0
+ *    attributes.created_at  — Unix בשניות, לדוגמה 1796800058
+ *    attributes.team_id     — לאיזה שגריר שויכה התרומה
+ *
+ *    זה המקור היחיד בכל ה-API שיש בו זמן. ממנו נגזרות שתי יכולות:
+ *      א. מתי כל שגריר היה פעיל לאחרונה  -> מיון LIFO אמיתי
+ *      ב. מתי קרה משהו בכלל              -> חיווי "עודכן לפני"
+ * ------------------------------------------------------------------------- */
+async function bhgFetchActivity(campaignId) {
+  const latest = new Map();        // team_id -> created_at בשניות
+  let newest = 0;
+  for (let offset = 0; offset < 2000; offset += 200) {
+    /* עמוד אחד בלבד. התרומות האחרונות הן כל מה שצריך כדי לדעת מי זז עכשיו,
+       ומשיכת כל ההיסטוריה בכל סבב היא עומס מיותר על השרת ועל הרשת. */
+    const url = `${BHG_API}/campaign/${campaignId}/donations?limit=200&offset=${offset}`;
+    const res = await fetch(url);
+    if (!res.ok) break;                          // תרומות הן תוספת, לא חוסם
+    const batch = (await res.json()).data;
+    if (!Array.isArray(batch) || !batch.length) break;
+    for (const d of batch) {
+      const a  = d.attributes || {};
+      const ts = Number(a.created_at) || 0;
+      if (ts > newest) newest = ts;
+      const ids = Array.isArray(a.team_id_list) && a.team_id_list.length
+        ? a.team_id_list : [a.team_id];
+      for (const tid of ids) {
+        if (!tid) continue;
+        if (ts > (latest.get(Number(tid)) || 0)) latest.set(Number(tid), ts);
+      }
+    }
+    if (batch.length < 200) break;
+  }
+  return { latest, newest };
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. יומן "נראה לראשונה"
+ *    שגריר שנרשם ועדיין לא קיבל תרומה הוא בלי זמן. לכן שומרים מקומית מתי
+ *    כל team_id נראה בפעם הראשונה.
+ *
+ *    חשוב: בטעינה הראשונה כל מאות השגרירים הקיימים נראים באותה שנייה.
+ *    אם ניתן לכולם את אותה חותמת זמן, המיון יהפוך לשרירותי ובפועל ייצא
+ *    לפי סדר השרת, כלומר אלפביתי. לכן הטעינה הראשונה נרשמת כ"בסיס"
+ *    ומוחזרת בלי זמן, והתצוגה ממיינת אותה לפי id יורד שהוא LIFO אמיתי.
+ *    רק מי שמופיע אחרי הבסיס מקבל חותמת זמן אמיתית ומסומן כחדש.
+ * ------------------------------------------------------------------------- */
+const BHG_SEEN_KEY = 'bhg.seen.v2';
+function bhgLoadSeen() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BHG_SEEN_KEY));
+    if (raw && raw.ids) return raw;
+  } catch (e) {}
+  return { baseline: 0, ids: {} };      // baseline = 0 פירושו שעוד לא נרשם בסיס
+}
+function bhgSaveSeen(seen) {
+  try { localStorage.setItem(BHG_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. הפונקציה שהתצוגה קוראת לה. לא לשנות את החתימה.
+ * ------------------------------------------------------------------------- */
+window.BHG_LAST_UPDATE = 0;
+
+window.BHG_FETCH = async function () {
+  const houses   = await bhgHousesCached();
+  const seen     = bhgLoadSeen();
+  const nowSec   = Math.floor(Date.now() / 1000);
+  const isFirst  = !seen.baseline;      // הטעינה הראשונה על המכשיר הזה
+  let newestAll  = 0;
+
+  const campaigns = await Promise.all(houses.map(async h => {
+    let teams = [], act = { latest: new Map(), newest: 0 };
+    try {
+      /* מכשיר מהקהל מדלג על קריאת התרומות. היא משמשת רק לדיוק הסדר,
+         והסדר נשמר ממילא לפי מזהה הצוות. זה חוסך חצי מהבקשות בנייד. */
+      if (typeof isAudience === 'function' && isAudience()) teams = await bhgFetchTeams(h.id);
+      else [teams, act] = await Promise.all([bhgFetchTeams(h.id), bhgFetchActivity(h.id)]);
+    } catch (e) {
+      console.warn('[BHG] נפילה בטעינת בית', h.title, e);
+    }
+    if (act.newest > newestAll) newestAll = act.newest;
+
+    const ambassadors = teams
+      .filter(t => !(t.attributes || {}).hidden)
+      .map(t => {
+        const a   = t.attributes || {};
+        const tid = Number(t.id) || 0;
+
+        if (!seen.ids[tid]) seen.ids[tid] = isFirst ? -1 : nowSec;
+
+        // סדר עדיפות: תרומה אחרונה > נרשם אחרי הבסיס > בלי זמן, והתצוגה
+        // תמיין לפי id יורד. אסור להחזיר חותמת זהה למאות שגרירים.
+        const donated = act.latest.get(tid) || 0;
+        const firstSeen = seen.ids[tid] > 0 ? seen.ids[tid] : 0;
+        const ts = donated || firstSeen;
+
+        return {
+          id:        tid || t.id,
+          name:      String(a.name || '').trim() || 'ללא שם',
+          goal:      Math.max(0, Number(a.goal) || 0),
+          createdAt: ts ? new Date(ts * 1000).toISOString() : null
+        };
+      });
+
+    return {
+      id:    h.id,
+      title: h.title,
+      url:   `https://www.charidy.com/${h.slug || h.id}`,
+      image: h.image || null,
+      ambassadors
+    };
+  }));
+
+  if (isFirst) seen.baseline = nowSec;
+  bhgSaveSeen(seen);
+  window.BHG_LAST_UPDATE = newestAll || nowSec;
+
+  return {
+    generatedAt: new Date().toISOString(),
+    lastActivity: newestAll ? new Date(newestAll * 1000).toISOString() : null,
+    currency: 'ILS',
+    campaigns
+  };
+};
+
+/* ---------------------------------------------------------------------------
+ * 6. בדיקה עצמית. בקונסול: bhgSelfTest()
+ * ------------------------------------------------------------------------- */
+window.bhgSelfTest = async function () {
+  const t0  = performance.now();
+  const p   = await window.BHG_FETCH();
+  const all = p.campaigns.flatMap(c => c.ambassadors);
+  console.table({
+    'בתים':            p.campaigns.length,
+    'שגרירים ברשימה':  all.length,
+    'שגרירים עם יעד':  all.filter(a => a.goal > 0).length,
+    'סך היעדים':       all.reduce((s, a) => s + a.goal, 0),
+    'שמות ריקים':      all.filter(a => a.name === 'ללא שם').length,
+    'עם חותמת זמן':    all.filter(a => a.createdAt).length,
+    'ממוינים לפי id':  all.filter(a => !a.createdAt).length,
+    'פעילות אחרונה':   p.lastActivity || 'אין תרומות עדיין',
+    'זמן טעינה (ms)':  Math.round(performance.now() - t0)
+  });
+  console.table(p.campaigns.map(c => ({
+    בית: c.title,
+    ברשימה: c.ambassadors.length,
+    'לקחו יעד': c.ambassadors.filter(a => a.goal > 0).length,
+    'סך יעדים': c.ambassadors.reduce((s, a) => s + a.goal, 0)
+  })));
+  if (p.campaigns.length < 10)
+    console.warn('פחות מעשרה בתים. ודאו שכל הקמפיינים מקושרים לגיבינג-דיי 49050.');
+  return p;
+};
+
+</script>
+
+<script>
+/* הלוגו הרשמי של Charidy, מוטמע כ-data URI כדי שלא יהיה תלוי בשרת חיצוני.
+   DEV: אפשר להחליף בכתובת ל-SVG מה-CDN של המערכת. */
+const CHARIDY_LOGO_URL = '';
+const CHARIDY_LOGO = CHARIDY_LOGO_URL || 'data:image/png;base64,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';
+
+/* ============================================================
+   נתונים חיים שנקראו מהדף ב-10.12.2026
+   ============================================================ */
+const LIVE_DATA = [
+  {title:"בית הגלגלים – הבית הירושלמי", ambassadors:[]},
+  {title:"הבית בהרצליה - בית הגלגלים", ambassadors:[
+    {name:"קבוצת בדיקה 3",goal:10000,createdAt:"2026-12-10T14:40:00"},
+    {name:"קבוצת בדיקה 2",goal:10000,createdAt:"2026-12-10T14:20:00"},
+    {name:"קבוצת בדיקה 1",goal:10000,createdAt:"2026-12-10T14:00:00"}]},
+  {title:"בית הגלגלים – הבית הדרומי", ambassadors:[
+    {name:"קבוצת בדיקה 3",goal:10000,createdAt:"2026-12-10T15:10:00"},
+    {name:"קבוצת בדיקה 2",goal:10000,createdAt:"2026-12-10T14:50:00"},
+    {name:"קבוצת בדיקה 1",goal:10000,createdAt:"2026-12-10T14:30:00"}]},
+  {title:"בית הגלגלים – בית אלמג'ד", ambassadors:[]},
+  {title:"גלגל התנופה - בית הגלגלים", ambassadors:[]},
+  {title:"חוויה מתגלגלת - בית הגלגלים", ambassadors:[]},
+  {title:"הבית הצפוני- בית הגלגלים", ambassadors:[]}
+];
+
+/* נתוני הדגמה בלבד, לא נתונים אמיתיים. ~100 שגרירים על פני 12 בתים. */
+const DEMO_FIRST=["משפחת","קבוצת","צוות","חבורת","מעגל","גרעין","ידידי","בוגרי","קהילת","שכונת","מחזור","מתנדבי"];
+const DEMO_SECOND=["לוי","אזולאי","כהן התקווה","הנוער","ההורים","השיקום","רמת גן","הצפון","הדר","תשפ\"ד","הוועד","בן ארצי","שלומי ורבקה","אבי ושרה","הגלגלים","התנופה","מודיעין","נתניה"];
+const DEMO_GOALS=[2500,5000,7500,10000,12000,15000,18000,25000,36000,50000];
+function demoData(){
+  const titles = LIVE_DATA.map(c=>c.title).concat([
+    "בית הגלגלים – סניף חיפה","מרכז הגלגלים – באר שבע","גלגלים בתנועה – מודיעין",
+    "הבית המערבי - בית הגלגלים","קהילת הגלגלים – נתניה"]);
+  const per=[8,11,8,10,7,12,6,9,8,11,5,5];   // סה״כ 100
+  let t = Date.now(); let k = 0;
+  return titles.map((title,i)=>({ id:'cmp_'+String(i+1).padStart(3,'0'), title,
+    ambassadors: Array.from({length:per[i%per.length]},()=>{
+    t -= (2 + Math.random()*7) * 60000; k++;
+    return { id:'amb_'+String(k).padStart(4,'0'),
+             name: `${DEMO_FIRST[k%DEMO_FIRST.length]} ${DEMO_SECOND[(k*5)%DEMO_SECOND.length]}`,
+             goal: (k%9===0) ? 0 : DEMO_GOALS[(k*3)%DEMO_GOALS.length],
+             createdAt: new Date(t).toISOString() };
+  })}));
+}
+
+/* ======================= תצורה =======================
+   כל הערכים נשלטים מפאנל הניהול ונשמרים ב-localStorage.
+   בייצור אפשר להקפיא אותם כברירת מחדל כאן.                      */
+const DEFAULTS = {
+  mode      : 'barco',  // mobile | barco | led | custom
+  ledW      : 1920,
+  ledH      : 1080,
+  houseCols : 4,     // 0 = אוטומטי לפי רוחב הכרטיס
+  cardTarget: 330,   // רוחב יעד לכרטיס במצב אוטומטי
+  listCols  : 3,     // עמודות בתצוגת כל היעדים
+  listRows  : 10,    // שורות בכל עמודה
+  approval  : true,  // true = רק שגרירים שאושרו בממשק הניהול מופיעים על המסך
+  threshMode: 'only',  // off | first | only
+  threshold : 1800,  // סף יעד בשקלים
+  listSort  : 'new', // new | old | high | low — ברשימה המעורבת
+  cardSort  : 'new', // new | high — בתוך כרטיס בית. new = LIFO, האחרון ראשון
+  auto      : true,  // תנועה אוטומטית בין המסכים
+  holdSec   : 10,    // כמה שניות כל מסך
+  animate   : true,  // אנימציית החלקה
+  marquee   : true,  // גלילה אוטומטית ברשימה ארוכה בתוך כרטיס
+  showHouses: true,
+  showAll   : true,
+  s         : 1.15,  // מכפיל גודל טקסט
+  gap       : 12,
+  bg        : '#070F2E',   // רקע
+  txt       : '#FFFFFF',   // טקסט ראשי
+  acc       : '#F7D35C',   // סכומים והדגשה
+  mut       : '#9BA6C8',   // טקסט משני
+  acc2      : '#8FD3F5',   // צבע משני לצ׳יפים
+  houseColors: {},   // { "שם הבית": "#hex" }. ריק = צבע אוטומטי
+  houseImages: {},   // { "שם הבית": "data:image/..." }
+  houseHidden: {},   // { "שם הבית": true } = הבית לא מופיע במסך כלל ולא נספר
+  countAll  : false, // true = גם הסכום ומספר היעדים סופרים את הכל, לא רק מפורסמים
+  spot      : true,  // מופע פרסום: שם וסכום בגדול כשמישהו מתפרסם
+  spotSec   : 3,     // כמה שניות המופע נשאר
+  demo      : false  // true = נתוני הדגמה. בייצור false
+};
+let CFG = Object.assign({}, DEFAULTS);
+let hadSaved = false;
+try { const raw = localStorage.getItem('bhg.cfg14'); if(raw){ CFG = Object.assign(CFG, JSON.parse(raw)); hadSaved = true; } } catch(e){}
+
+function saveCfg(){ try{ localStorage.setItem('bhg.cfg14', JSON.stringify(CFG)); }catch(e){} }
+
+/* חבילות הגדרות לכל פורמט תצוגה. אפשר לשנות כל ערך אחר כך ידנית. */
+const MODES = {
+  mobile: {houseCols:1, listCols:1, listRows:10, s:1.00, gap:10, auto:false, holdSec:12, marquee:false},
+  barco : {houseCols:4, listCols:3, listRows:10, s:1.15, gap:12, auto:true,  holdSec:10, marquee:true},
+  led   : {houseCols:4, listCols:3, listRows:10, s:1.25, gap:14, auto:true,  holdSec:12, marquee:true}
+};
+/* רזולוציות נפוצות של קירות לד ווידאו-וול */
+const RESOLUTIONS = [
+  [1280,720,'HD'], [1920,1080,'Full HD'], [2560,1440,'QHD'], [3840,2160,'4K'],
+  [1536,864,'לד סטנדרטי'], [1024,576,'לד נמוך'], [3840,1080,'אולטרה רחב'], [1920,640,'באנר 3:1'],
+  [1080,1920,'אנכי'], [1152,1152,'ריבועי']
+];
+/* בפתיחה ראשונה ממכשיר צר, למשל מישהו מהקהל שפותח בטלפון, עוברים לבד למצב נייד */
+if(!hadSaved && (innerWidth < 760 || (matchMedia('(pointer:coarse)').matches && innerWidth < 1024))){
+  CFG.mode = 'mobile'; Object.assign(CFG, MODES.mobile);
+}
+
+/* צבע מזהה לכל בית. אוטומטי לפי מיקום ברשימה, ניתן לדריסה מהפאנל. */
+function hsl(h,sa,l){
+  h=((h%360)+360)%360/360;
+  const f=(p,q,t)=>{ if(t<0)t+=1; if(t>1)t-=1;
+    if(t<1/6) return p+(q-p)*6*t; if(t<1/2) return q;
+    if(t<2/3) return p+(q-p)*(2/3-t)*6; return p; };
+  if(!sa) return [l*255,l*255,l*255];
+  const q = l<.5 ? l*(1+sa) : l+sa-l*sa, p = 2*l-q;
+  return [f(p,q,h+1/3)*255, f(p,q,h)*255, f(p,q,h-1/3)*255];
+}
+/* פלטה מתוכננת ל-14 בתים. הגוונים נבחרו ידנית ולא בחלוקה אוטומטית, כי
+   חלוקה שווה על גלגל הצבעים מייצרת שני ירוקים או שני כחולים שנראים זהים
+   מרחוק. הסדר מסודר כך ששני בתים עוקבים תמיד רחוקים לפחות 74 מעלות זה מזה.
+   מעבר ל-14 בתים חוזרים למרווח זהוב, עם שינוי בהירות כדי למנוע כפילות. */
+const HOUSE_HUES = [42, 200, 352, 128, 272, 22, 168, 318, 92, 228, 302, 60, 184, 338];
+const HOUSE_LIGHT = [.66, .60, .54, .64];
+const HOUSE_SAT   = [.78, .68];
+
+function autoHouseColor(i){
+  const h = i < HOUSE_HUES.length
+    ? HOUSE_HUES[i]
+    : (HOUSE_HUES[i % HOUSE_HUES.length] + 17 * Math.floor(i / HOUSE_HUES.length)) % 360;
+  return rgb2hex(hsl(h, HOUSE_SAT[i % 2], HOUSE_LIGHT[i % 4]));
+}
+let HOUSE_COLOR = {};
+function buildHouseColors(list){
+  HOUSE_COLOR = {};
+  list.forEach((c,i)=>{
+    HOUSE_COLOR[c.title] = CFG.houseColors[c.title] || autoHouseColor(i);
+  });
+}
+const houseColor = t => HOUSE_COLOR[t] || CFG.acc;
+const rgbTriple  = h => hex2rgb(h).map(Math.round).join(',');
+const onHouse    = h => contrast(hex2rgb(h),[0,0,0]) >= contrast(hex2rgb(h),[255,255,255]) ? '#0A0A0F' : '#FFFFFF';
+const houseVars  = h => `--house:${h};--house-rgb:${rgbTriple(h)};--on-house:${onHouse(h)}`;
+const houseImage = t => CFG.houseImages[t] || null;
+/* בתים שכובו בפאנל לא מוצגים ולא נספרים בכותרת. ממשק הניהול ממשיך לראות את כולם. */
+const vis = () => data.filter(c => !(CFG.houseHidden || {})[c.title]);
+
+let AUTO_ROWS = null;          // מספר שורות מוקטן, מחושב אם הטקסט לא נכנס
+let fitTries  = 0;
+const effRows = () => AUTO_ROWS || CFG.listRows;
+
+const isStacked = () => CFG.mode === 'mobile';
+const isFixed   = () => CFG.mode === 'led' || CFG.mode === 'custom';
+
+function colsPerPage(){
+  if(CFG.houseCols) return CFG.houseCols;
+  return Math.max(1, Math.min(6, Math.floor((innerWidth - 56) / CFG.cardTarget)));
+}
+function listCols(){ return CFG.listCols; }
+
+/* ============================================================
+   נקודת החיבור היחידה לנתוני אמת.
+   המפתח של צ'רידי מממש פונקציה אחת בלבד:
+     window.BHG_FETCH = async () => ({ campaigns:[...] })
+   או דוחף נתונים ידנית:
+     BHG.setData({ campaigns:[...] })
+   כל השאר, כולל חלוקה לעמודים, מונים, סף ומיון, מתעדכן לבד.
+   ============================================================ */
+const REFRESH_MS = 15000;
+/* קצב הריענון. מסך התצוגה והניהול בודקים כל 5 שניות עם בקשה זעירה ומושכים
+   הכול רק כשמשהו השתנה. טלפון מהקהל בודק לאט יותר ומפזר את המשיכה, כדי
+   ש-500 מכשירים לא יירטו על ה-API באותה שנייה. ה-API עצמו ממטמן 10 שניות,
+   ולכן בדיקה תכופה מזו לא תחזיר מידע חדש יותר. */
+const PROBE_FAST = 5000, PROBE_SLOW = 25000;
+const FULL_FAST  = 90000, FULL_SLOW  = 300000;
+/* מכשיר מהקהל, להבדיל ממסך ההפעלה. לא תלוי בהגדרה שאפשר לשנות בפאנל. */
+function isAudience(){ return isStacked() || innerWidth < 760; }
+let LIVE = LIVE_DATA;
+
+function validatePayload(payload){
+  const err = m => { console.error('[BHG] מבנה נתונים שגוי: ' + m); return null; };
+  if(!payload) return err('לא התקבל דבר');
+  const arr = Array.isArray(payload) ? payload : payload.campaigns;
+  if(!Array.isArray(arr)) return err('חסר מערך campaigns');
+  const out = [];
+  for(const c of arr){
+    if(!c || typeof c.title !== 'string' || !c.title.trim()) return err('לקמפיין חסר title');
+    const amb = Array.isArray(c.ambassadors) ? c.ambassadors : [];
+    out.push({
+      id: c.id, url: c.url, image: c.image || null, title: c.title.trim(),
+      ambassadors: amb.map(a=>({
+        id: a.id,
+        name: String(a.name ?? '').trim() || 'ללא שם',
+        goal: Math.max(0, Number(a.goal) || 0),
+        createdAt: a.createdAt || null
+      }))
+    });
+  }
+  if(!out.length) return err('מערך campaigns ריק');
+  const missingTime = out.some(c=>c.ambassadors.some(a=>a.goal>0 && !a.createdAt));
+  const missingId   = out.some(c=>c.ambassadors.some(a=>a.goal>0 && !a.id));
+  if(missingTime && missingId)
+    console.warn('[BHG] אין createdAt ואין id. אי אפשר למיין LIFO.');
+  else if(missingTime)
+    console.info('[BHG] אין createdAt, ממיין לפי id יורד כקירוב ל-LIFO.');
+  return out;
+}
+
+let LAST_OK = 0;   // מתי בפעם האחרונה נקלטו נתונים תקינים מהשרת
+
+function setLive(payload){
+  const clean = validatePayload(payload);
+  if(!clean) return false;
+  LIVE = clean;
+  LAST_OK = Date.now();
+  if(!CFG.demo){
+    data = LIVE;
+    if(isAdminView()) renderAdmin();
+    else { render(); restart(); syncPanel(); spotScan(true); }
+  }
+  return true;
+}
+
+/* כשל ברשת הוא מצב צפוי, לא תקלה: מסך באולם לא נופל בגללו.
+   לכן מונים כשלונות, מדווחים על הראשון ואז אחת לעשרה, ומציגים את המצב
+   בכותרת במקום להציף את הקונסול. */
+let FAILS = 0;
+async function pullLive(){
+  if(typeof window.BHG_FETCH !== 'function') return;
+  try {
+    setLive(await window.BHG_FETCH());
+    if(FAILS){ console.info('[BHG] החיבור חזר אחרי ' + FAILS + ' כשלונות'); FAILS = 0; }
+  } catch(e){
+    FAILS++;
+    if(FAILS === 1){
+      blog('רשת', 'טעינת נתונים נכשלה: ' + (e && e.message));
+      console.warn('[BHG] טעינת נתונים נכשלה. ממשיכים עם הנתונים האחרונים. ' +
+        'סיבה שכיחה: הדף רץ בסביבה שחוסמת קריאות ל-api.charidy.com. ' +
+        'בתוך charidy.com זה לא קורה.', e);
+    } else if(FAILS % 10 === 0){
+      blog('רשת', FAILS + ' כשלונות טעינה רצופים');
+      console.warn('[BHG] ' + FAILS + ' כשלונות טעינה רצופים.');
+    }
+  }
+  updateFreshness();
+}
+
+/* מוצהרים כאן, לפני currentData(), כי התצוגה בונה את הנתונים הראשונים
+   עוד לפני שהאחסון המשותף נטען. */
+let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false, MANUAL = true;
+
+let demoCache = null;
+/* יעדי אופליין נכנסים לתוך הבית שנבחר להם ומתנהגים מכאן והלאה כמו כל
+   שגריר אחר: נספרים, ממוינים, מקבלים מופע פרסום. בית שלא קיים ברשימה
+   החיה נפתח ככרטיס משלו. */
+function withOffline(list){
+  if(!OFFLINE.length) return list;
+  const out = list.map(c => Object.assign({}, c, {ambassadors: c.ambassadors.slice()}));
+  const by  = new Map(out.map(c => [c.title, c]));
+  OFFLINE.forEach(o => {
+    let c = by.get(o.house);
+    if(!c){ c = {id:'off_h_'+o.house, title:o.house, url:'', image:null, ambassadors:[]};
+            out.push(c); by.set(o.house, c); }
+    c.ambassadors.push({id:o.id, name:o.name, goal:Number(o.goal)||0,
+                        createdAt:o.createdAt, offline:true});
+  });
+  return out;
+}
+function currentData(){
+  if(!CFG.demo) return withOffline(LIVE);
+  if(!demoCache) demoCache = demoData();
+  return withOffline(demoCache);
+}
+
+let data = currentData(), slides = [], index = 0, timer = null;
+const nf = new Intl.NumberFormat('he-IL');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ======================= עזרים ======================= */
+const chunk = (a,n) => { const o=[]; for(let i=0;i<a.length;i+=n) o.push(a.slice(i,i+n)); return o; };
+
+/* "שגרירים ברשימה" סופר את כל מי שרשום בצ'רידי, בלי קשר לאישור פרסום.
+   זה נתון של הארגון ולא של המסך, והוא אמור להרשים גם לפני שפרסמו אף אחד.
+   הסכום ומספר מי שלקחו יעד נספרים לפי מה שמוצג, כדי שהמספר לא יסתור את
+   השמות שעל המסך. המתג countAll בפאנל הופך גם אותם לספירה מלאה. */
+function totals(list){
+  let listed=0, withGoal=0, grand=0;
+  list.forEach(c=>c.ambassadors.forEach(a=>{
+    listed++;
+    if(!(CFG.countAll || isPublished(a))) return;
+    if(a.goal>0){ withGoal++; grand+=a.goal; }
+  }));
+  return {listed,withGoal,grand};
+}
+/* סדר LIFO. ה-API של Charidy לא מחזיר חותמת זמן על team, ולכן כשאין createdAt
+   נופלים חזרה למזהה המספרי, שהוא רץ עולה ומשמש קירוב מצוין ל"מי נרשם אחרון".
+   בתוך מערך נתונים אחד או שלכולם יש createdAt או שלאף אחד אין, אז ההשוואה עקבית. */
+/* ליעד אופליין אין id מספרי מצ'רידי, אבל יש לו createdAt אמיתי, ולכן
+   הוא ממילא ממוין לפי הזמן ולא לפי הענף הזה. */
+const idNum = a => a.offline ? 1e15 : (Number(String(a.id ?? '').replace(/\D/g,'')) || 0);
+const ord   = a => a.createdAt ? new Date(a.createdAt).getTime() : 0;
+/* השוואה דו-שלבית: קודם זמן, ואם אין או שהוא זהה, id. בלי זה מאות
+   שגרירים עם אותה חותמת זמן נופלים חזרה לסדר השרת, שהוא אלפביתי. */
+const cmpNew = (x,y) => (ord(y) - ord(x)) || (idNum(y) - idNum(x));
+const cmpOld = (x,y) => (ord(x) - ord(y)) || (idNum(x) - idNum(y));
+
+/* חלוקה לפי סף יעד. 'first' = מעל הסף ראשונים ומתחת בתחתית. 'only' = מתחת לסף לא מוצג. */
+function applyThreshold(arr){
+  if(CFG.threshMode === 'off') return {rows: arr.map(a=>({...a, under:false})), hidden: 0, cut: -1};
+  const t = CFG.threshold;
+  const above = arr.filter(a=> a.goal >= t).map(a=>({...a, under:false}));
+  const below = arr.filter(a=> a.goal <  t).map(a=>({...a, under:true}));
+  if(CFG.threshMode === 'only') return {rows: above, hidden: below.length, cut: -1};
+  return {rows: above.concat(below), hidden: 0, cut: below.length ? above.length : -1};
+}
+
+/* כל היעדים מכל הסניפים, בלי סינון סניף */
+function allGoals(list){
+  const flat=[];
+  list.forEach(c=>c.ambassadors.forEach(a=>{
+    if(a.goal>0 && isPublished(a)) flat.push({...a, src:c.title});
+  }));
+  flat.forEach(a=> a.col = houseColor(a.src));
+  const by = {
+    new : cmpNew,
+    old : cmpOld,
+    high: (x,y)=> (y.goal - x.goal) || cmpNew(x,y),
+    low : (x,y)=> (x.goal - y.goal) || cmpNew(x,y)
+  }[CFG.listSort] || cmpNew;
+  return flat.sort(by);
+}
+const keyOf = a => (a.id || '') + '|' + (a.name || '') + '|' + (a.createdAt || '');
+let NEWEST_ID = null;
+const SORT_LABEL = {new:'החדשים ביותר', old:'הוותיקים ביותר', high:'הסכום הגבוה ביותר', low:'הסכום הנמוך ביותר'};
+function countUp(el,to,ms){
+  const from=Number(el.dataset.v||0);
+  el.dataset.v=to;
+  if(from===to){ el.textContent=nf.format(to); return; }
+  const t0=performance.now();
+  (function step(t){ const p=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-p,3);
+    el.textContent=nf.format(Math.round(from+(to-from)*e)); if(p<1) requestAnimationFrame(step); })(t0);
+}
+
+/* ======================= רינדור ======================= */
+const ICON_PERSON =
+ '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+ '<circle cx="8" cy="4.1" r="2.9"/>' +
+ '<path d="M8 8.1c-3.2 0-5.2 1.8-5.2 3.9V14h10.4v-2c0-2.1-2-3.9-5.2-3.9z"/></svg>';
+const ICON_PERSON_OK =
+ '<svg viewBox="0 0 21 16" fill="currentColor" aria-hidden="true">' +
+ '<circle cx="6.4" cy="4.1" r="2.9"/>' +
+ '<path d="M6.4 8.1c-3 0-4.9 1.8-4.9 3.9V14h9.8v-2c0-2.1-1.9-3.9-4.9-3.9z"/>' +
+ '<path d="M13.6 10.3l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+ 'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function cardHTML(c){
+  /* כשמצב האישור דולק, המסך מציג ומונה רק את מי שאושר לפרסום.
+     המספרים המלאים נמצאים בממשק הניהול. */
+  const shown   = c.ambassadors.filter(a => CFG.countAll || isPublished(a));
+  const listed  = c.ambassadors.length;          /* כל הרשומים בבית */
+  const withGoal= shown.filter(a=>a.goal>0).length;
+  const total   = shown.reduce((s,a)=>s+a.goal,0);
+  const sorted  = [...shown].sort(
+    CFG.cardSort === 'high' ? (a,b)=> (b.goal - a.goal) || cmpNew(a,b) : cmpNew);
+  const {rows, hidden, cut} = applyThreshold(sorted);
+
+  let body;
+  if(!shown.length){
+    body = `<p class="empty">${MANUAL
+      ? 'עדיין לא פורסמו<br>שגרירים מהבית הזה'
+      : 'עדיין אין שגרירים<br>שהתחייבו ליעד'}</p>`;
+  } else if(!rows.length){
+    body = `<p class="empty">אין שגרירים מעל ${nf.format(CFG.threshold)} ₪</p>`;
+  } else {
+    const items = rows.map((a,i)=>
+      (i===cut ? `<li class="rows-sep">מתחת ל-${nf.format(CFG.threshold)} ₪</li>` : '') +
+      `<li class="row${a.goal?'':' row--none'}${a.under?' row--under':''}">
+         <span class="row-name" title="${esc(a.name)}">${esc(a.name)}</span>
+         <span class="row-goal num">${a.goal? nf.format(a.goal)+' ₪' : '—'}</span>
+       </li>`).join('');
+    body = `<div class="rows-wrap"><ol class="rows">${items}</ol></div>`;
+  }
+
+  const col = houseColor(c.title), img = houseImage(c.title) || c.image;
+  return `<article class="card${listed?'':' card--empty'}" data-house="${esc(c.title)}" style="${houseVars(col)}">
+    ${img ? `<img class="card-img" src="${img}" alt="">` : ''}
+    <h2 class="card-title">${esc(c.title)}</h2>
+    <div class="card-meta">
+      <span class="chip" title="שגרירים ברשימה">${ICON_PERSON}<b class="num">${listed}</b></span>
+      <span class="chip chip--goal" title="שגרירים שלקחו יעד">${ICON_PERSON_OK}<b class="num">${withGoal}</b></span>
+    </div>
+    <div class="card-total">
+      <span class="k">סך היעדים</span>
+      <span class="v"><span class="num">${nf.format(total)}</span><span class="cur">₪</span></span>
+    </div>
+    ${body}
+    ${hidden ? `<p class="card-hidden">+${hidden} מתחת לסף, לא מוצגים</p>` : ''}
+  </article>`;
+}
+
+function listRowHTML(a, i, offset, newestId){
+  const isNew = newestId && keyOf(a) === newestId;
+  return `<article class="lrow${isNew?' lrow--fresh':''}${a.under?' lrow--under':''}"
+            style="${houseVars(a.col || CFG.acc)};animation-delay:${Math.min(i,20)*22}ms">
+    <span class="lrow-bar"></span>
+    <span class="lrow-main">
+      <span class="lrow-name" title="${esc(a.name)}">${esc(a.name)}${isNew?'<b class="lrow-new">חדש</b>':''}</span>
+      <span class="lrow-src" title="${esc(a.src)}">${esc(a.src)}</span>
+    </span>
+    <span class="lrow-goal"><span class="num">${nf.format(a.goal)}</span><span class="cur">₪</span></span>
+  </article>`;
+}
+
+/* בנייד מוצגת בחירה אחת בכל רגע: 'all' = הרשימה הכללית מכל הבתים,
+   או שם של בית = רק הכרטיס שלו. */
+let MOBILE_PICK = 'all';
+function renderPicker(){
+  const box = $('picker'); if(!box) return;
+  const V = vis();
+  if(MOBILE_PICK !== 'all' && !V.some(c => c.title === MOBILE_PICK)) MOBILE_PICK = 'all';
+  box.innerHTML =
+    '<button class="pick' + (MOBILE_PICK === 'all' ? ' is-on' : '') + '" data-p="all">כל הבתים</button>' +
+    V.map(c => '<button class="pick' + (MOBILE_PICK === c.title ? ' is-on' : '') + '"' +
+      ' style="' + houseVars(houseColor(c.title)) + '" data-p="' + esc(c.title) + '">' +
+      esc(c.title) + '</button>').join('');
+  box.querySelectorAll('.pick').forEach(el => el.addEventListener('click', () => {
+    MOBILE_PICK = el.dataset.p;
+    index = 0; render(); scrollTo({top:0, behavior:'smooth'});
+  }));
+}
+
+function buildSlides(){
+  const out=[];
+  const stacked = isStacked();
+  buildHouseColors(data);   /* על כל הבתים, כדי שצבע לא יזוז כשמכבים בית */
+  let V = vis();
+  if(stacked && MOBILE_PICK !== 'all') V = V.filter(c => c.title === MOBILE_PICK);
+  const cpp = stacked ? Math.max(1, V.length) : colsPerPage();
+  document.documentElement.style.setProperty('--cols', stacked ? 1 : cpp);
+
+  const wantHouses = stacked ? MOBILE_PICK !== 'all' : (CFG.showHouses || !CFG.showAll);
+  const wantAll     = stacked ? MOBILE_PICK === 'all' : CFG.showAll;
+  if(wantHouses){
+    const colPages = chunk(V, cpp);
+    colPages.forEach((p,i)=> out.push({kind:'cols', items:p, key:'cols:'+i,
+      label:`לפי בתים · ${i+1} מתוך ${colPages.length}`}));
+  }
+
+  if(wantAll){
+    const lc = stacked ? 1 : listCols();
+    const perPage = stacked ? 1e6 : lc * effRows();
+    const raw = allGoals(V);
+    const newest = raw.slice().sort(cmpNew)[0];
+    NEWEST_ID = newest ? keyOf(newest) : null;
+    const th  = applyThreshold(raw);
+    const all = th.rows;
+    const pages = chunk(all, perPage);
+    const suffix = ' · ' + SORT_LABEL[CFG.listSort];
+    if(!pages.length){
+      out.push({kind:'list', items:[], offset:0, lc, key:'list:0', label:'כל היעדים · אין יעדים להצגה'});
+    } else {
+      pages.forEach((p,i)=> out.push({kind:'list', items:p, offset:i*perPage, lc, key:'list:'+i,
+        label:`כל היעדים · ${i*perPage+1}–${i*perPage+p.length} מתוך ${all.length}` +
+              (i===0 ? suffix : '') +
+              (i===0 && th.hidden ? ` · ${th.hidden} מתחת לסף הוסתרו` : '')}));
+    }
+  }
+  if(!out.length) out.push({kind:'list', items:[], offset:0, lc:1, key:'empty', label:'אין בתים להצגה'});
+  return out;
+}
+
+function render(){
+  if(isStacked()) renderPicker();
+  /* הצופה נשאר על העמוד שהוא צופה בו. פרסום שגריר מממשק הניהול, או כל
+     עדכון נתונים אחר, בונה את המסכים מחדש; בלי השורות האלה המסך הגדול
+     היה קופץ בחזרה לעמוד הראשון בכל פעם, ונראה כאילו הסליידר משוגע. */
+  const prevKey = (slides[index] || {}).key;
+  slides = buildSlides();
+  if(prevKey){
+    let i = slides.findIndex(s => s.key === prevKey);
+    if(i < 0) i = slides.findIndex(s => s.kind === prevKey.split(':')[0]);
+    if(i >= 0) index = i;
+  }
+  if(index >= slides.length) index = 0;
+
+  const stacked = isStacked();
+  const head = s => stacked ? `<h3 class="stack-head">${esc(s.label.split(' · ')[0])}</h3>` : '';
+  $('track').innerHTML = slides.map(s => s.kind==='cols'
+    ? `<section class="slide slide--cols">${head(s)}${s.items.map(cardHTML).join('')}</section>`
+    : `<section class="slide slide--list" style="--lr:${effRows()};--lc:${s.lc}">${head(s)}${ s.items.length
+        ? s.items.map((a,i)=>listRowHTML(a,i,s.offset,NEWEST_ID)).join('')
+        : '<p class="list-empty">עדיין לא נרשמו יעדים אישיים</p>' }</section>`
+  ).join('');
+
+  $('dots').innerHTML = slides.map((s,i)=>
+    `<button class="dot${s.kind==='list'?' dot--list':''}" data-i="${i}" aria-label="עמוד ${i+1}"><span></span></button>`).join('');
+  $('dots').querySelectorAll('.dot').forEach(d=> d.addEventListener('click',()=>go(+d.dataset.i,true)));
+
+  const t = totals(vis());
+  countUp($('grandTotal'), t.grand, 900);
+  countUp($('statListed'), t.listed, 700);
+  countUp($('statGoals'),  t.withGoal, 700);
+
+  $('pager').style.visibility = slides.length>1 ? 'visible':'hidden';
+  go(index,false);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ fitListRows(); setupMarquees(); }));
+  setTimeout(()=>{ fitListRows(); setupMarquees(); }, 350);
+}
+
+/* הטקסט לעולם לא נחתך: אם שתי השורות בשורת היעד לא נכנסות לגובה שהוקצה,
+   מספר השורות בעמודה יורד אוטומטית, גם במחיר פחות אנשים בעמוד. */
+function fitListRows(){
+  if(isStacked()) return;
+  const row = document.querySelector('.slide--list .lrow');
+  if(!row) { fitTries = 0; return; }
+  const main = row.querySelector('.lrow-main');
+  if(!main) return;
+  const cs   = getComputedStyle(row);
+  const need = main.scrollHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
+  const have = row.clientHeight;
+  if(need <= have + 1){ fitTries = 0; return; }
+  if(fitTries++ > 3) return;
+  const vpH = $('viewport').clientHeight;
+  const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 12;
+  const fit = Math.max(3, Math.floor((vpH + gap) / (need + gap)));
+  if(fit < effRows()){ AUTO_ROWS = fit; render(); syncPanel(); }
+  else fitTries = 0;
+}
+
+/* מגע או גלגלת בתוך כרטיס עוצרים את הגלילה האוטומטית שלו וחוזרים אחרי 12 שניות */
+function bindManualScroll(w){
+  if(w.dataset.bound) return;
+  w.dataset.bound = '1';
+  let t;
+  const pause = ()=>{
+    const ol = w.querySelector('.rows');
+    if(ol) ol.classList.remove('is-marquee');
+    clearTimeout(t);
+    t = setTimeout(()=>{ w.scrollTop = 0; setupMarquees(); }, 12000);
+  };
+  ['wheel','pointerdown','touchstart','scroll'].forEach(ev=>
+    w.addEventListener(ev, pause, {passive:true}));
+}
+
+function setupMarquees(){
+  document.querySelectorAll('.rows-wrap').forEach(w=>{
+    bindManualScroll(w);
+    const ol=w.querySelector('.rows');
+    ol.classList.remove('is-marquee'); w.classList.remove('is-overflow');
+    const over = ol.scrollHeight - w.clientHeight;
+    if(CFG.marquee && !isStacked() && over > 24 && w.clientHeight > 40){
+      w.classList.add('is-overflow');
+      ol.style.setProperty('--shift', `-${over}px`);
+      ol.style.setProperty('--dur', `${Math.max(14, over/9)}s`);
+      ol.classList.add('is-marquee');
+    }
+  });
+}
+
+/* ======================= דפדוף ======================= */
+function go(i, manual){
+  index = (i + slides.length) % slides.length;
+  $('track').style.transform = `translateX(${index*-100}%)`;
+  $('viewname').textContent = slides[index].label;
+  $('dots').querySelectorAll('.dot').forEach((d,k)=>{
+    d.classList.toggle('is-on', k===index);
+    d.classList.toggle('is-paused', !CFG.auto);
+    if(k===index) d.style.setProperty('--hold', (CFG.holdSec*1000)+'ms');
+  });
+  if(manual) restart();
+}
+function restart(){
+  const pb = $('pause');
+  if(pb){
+    pb.textContent = CFG.auto ? '⏸' : '▶';
+    pb.classList.toggle('is-paused', !CFG.auto);
+    pb.setAttribute('aria-label', CFG.auto ? 'השהיית ההחלפה' : 'המשך החלפה');
+  }
+  clearInterval(timer);
+  if(CFG.auto && !isStacked() && slides.length>1) timer = setInterval(()=>go(index+1,false), CFG.holdSec*1000);
+}
+
+$('pause').addEventListener('click', ()=>{
+  CFG.auto = !CFG.auto; saveCfg(); syncPanel(); restart(); go(index,false);
+});
+$('next').addEventListener('click',()=>go(index+1,true));
+$('prev').addEventListener('click',()=>go(index-1,true));
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  if(e.key==='ArrowLeft') go(index+1,true);
+  if(e.key==='ArrowRight') go(index-1,true);
+  if(e.key===' '){ e.preventDefault(); CFG.auto=!CFG.auto; saveCfg(); syncPanel(); restart(); go(index,false); }
+});
+$('viewport').addEventListener('mouseenter',()=>clearInterval(timer));
+$('viewport').addEventListener('mouseleave',()=>restart());
+
+/* ======================= כרום ======================= */
+function updateFreshness(){
+  const tag = $('freshTag'), live = tag && tag.closest('.live');
+  if(!tag) return;
+  const offline = FAILS >= 3;
+  if(live) live.style.borderColor = offline ? 'rgba(255,170,80,.6)' : '';
+  tag.style.color = offline ? '#FFC866' : '';
+  if(offline){ tag.textContent = ' · אין חיבור'; return; }
+  if(!LAST_OK){ tag.textContent = ''; return; }
+  const sec = Math.round((Date.now() - LAST_OK)/1000);
+  tag.textContent = sec < 60 ? ` · ${sec}ש׳` : ` · ${Math.round(sec/60)}ד׳`;
+}
+function tick(){
+  $('clock').textContent = new Date().toLocaleTimeString('he-IL',{hour12:false});
+  updateFreshness();
+}
+setInterval(tick,1000); tick();
+
+(function(){ const box=$('bokeh');
+  box.innerHTML = Array.from({length:20},()=>{ const sz=2+Math.random()*4;
+    return `<i style="width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${(Math.random()*14).toFixed(1)}s"></i>`;
+  }).join(''); })();
+
+/* ============================================================================
+ *  שכבת אישור פרסום
+ * ----------------------------------------------------------------------------
+ *  אותו קובץ משרת שני מסכים. הניתוב לפי הכתובת:
+ *      .../preevant      -> תצוגה
+ *      .../preevant+     -> ממשק ניהול      (גם ?admin וגם #admin עובדים)
+ *
+ *  רשימת המאושרים חייבת להיות משותפת בין המכשירים, אחרת אישור בטלפון לא
+ *  יגיע למסך באולם. לכן האחסון מופשט לשלושה ממשקים, בסדר עדיפות יורד:
+ *
+ *    1. BHG_STORE_URL  — ייצור. שני נתיבים שצ'רידי מממשת:
+ *                        GET  -> { approved: [teamId, ...] }
+ *                        POST -> אותו גוף. זהו.
+ *    2. claude db      — אב-טיפוס. חוצה מכשירים, בתוך ארטיפקט בלבד.
+ *    3. localStorage   — נפילה אחרונה. אותו מכשיר ואותו דפדפן בלבד.
+ *
+ *  לכל הממשקים אותה חתימה: load() / save(ids) / subscribe(cb).
+ * ========================================================================== */
+
+const BHG_STORE_URL = '';   // ← תפר 3: מלאו כאן את הנתיב הפנימי של שירות המצב המשותף.
+                            //    ריק = אחסון מקומי בלבד, כל מכשיר לעצמו. ראו INTEGRATION.md
+
+/* כתובת השרת המשותף נקבעת לפי הסדר: פרמטר בכתובת, מה שנשמר במכשיר,
+   ואז קבוע הקוד. כך אפשר לחבר מכשיר חדש בלי לגעת בקוד: נכנסים פעם אחת
+   עם ?store=... והכתובת נשמרת. */
+function storeUrl(){
+  try {
+    const u = new URL(location.href);
+    const q = u.searchParams.get('store') ||
+              new URLSearchParams(u.hash.replace(/^#[^?]*\??/, '')).get('store');
+    if(q){ localStorage.setItem('bhg.store.url', q); return q; }
+    return localStorage.getItem('bhg.store.url') || BHG_STORE_URL;
+  } catch(e){ return BHG_STORE_URL; }
+}
+/* הסיסמה נשמרת רק במכשיר של המנהל ונשלחת בכותרת בכל כתיבה.
+   היא לא נמצאת בקוד ולא בריפו, אלא רק כמשתנה סודי בשרת. */
+const KEY_TTL = 24 * 3600 * 1000;   // נשמרת ליממה, ואז נשאלת שוב
+function adminKey(){
+  try {
+    const raw = localStorage.getItem('bhg.admin.key');
+    if(!raw) return '';
+    if(raw.charAt(0) !== '{') return raw;              // פורמט ישן
+    const o = JSON.parse(raw);
+    if(!o.k || Date.now() - (o.at || 0) > KEY_TTL) return '';
+    return o.k;
+  } catch(e){ return ''; }
+}
+function setAdminKey(k){
+  try {
+    if(k) localStorage.setItem('bhg.admin.key', JSON.stringify({k, at: Date.now()}));
+    else  localStorage.removeItem('bhg.admin.key');
+  } catch(e){}
+}
+
+function isAdminView(){
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('admin')) return true;
+    /* ההאש יכול לשאת גם פרמטרים, למשל #admin?store=... , ולכן חותכים
+       בסימן השאלה לפני ההשוואה. בלעדי זה כתובת עם פרמטר נפתחה כתצוגה. */
+    const hash = u.hash.replace('#','').split('?')[0];
+    if (hash === '+' || /^\+?admin$/i.test(hash)) return true;
+    const path = decodeURIComponent(u.pathname).replace(/\/+$/,'');
+    return path.endsWith('+') || /\/admin$/i.test(path);
+  } catch(e){ return false; }
+}
+
+function storeRemote(url){
+  let timer = null, lastRaw = '';
+  const self = {
+    kind: 'שרת',
+    async load(){
+      const r = await fetch(url, {cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const txt = await r.text();
+      lastRaw = txt;
+      return unpackState(JSON.parse(txt));
+    },
+    async save(st){
+      const r = await fetch(url, {method:'POST',
+        headers:{'Content-Type':'application/json', 'X-BHG-Key': adminKey()},
+        body: JSON.stringify(packState(st))});
+      if(r.status === 401){ const e = new Error('unauthorized'); e.code = 401; throw e; }
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      lastRaw = await r.text();
+    },
+    /* סקר קצר במסך ההקרנה, איטי הרבה יותר בטלפון מהקהל. המצב נקרא מחדש
+       רק כשהתוכן באמת השתנה, כדי לא לבנות את המסך מחדש לחינם.
+       החישוב שמאחורי 45 שניות: 500 מכשירים שסוקרים כל 20 שניות מגיעים
+       ל-90,000 בקשות בשעה, קרוב למכסה החינמית היומית של השרת. ב-45
+       שניות זה יורד ל-40,000, והמסך שמקרין ממשיך לסקור כל 4 שניות. */
+    subscribe(cb){
+      clearInterval(timer);
+      const every = isAudience() ? 45000 : 4000;
+      const poll = async ()=>{
+        if(document.hidden) return;        /* מסך כבוי בכיס לא סוקר */
+        try {
+          const r = await fetch(url, {cache:'no-store'});
+          if(!r.ok) return;
+          const txt = await r.text();
+          if(txt === lastRaw) return;
+          lastRaw = txt;
+          cb(unpackState(JSON.parse(txt)));
+        } catch(e){}
+      };
+      timer = setInterval(poll, every);
+      document.addEventListener('visibilitychange', ()=> { if(!document.hidden) poll(); });
+    }
+  };
+  return self;
+}
+
+function storeClaudeDb(db){
+  const ref = db.doc('bhg/approved');
+  const pick = snap => unpackState(snap && snap.exists ? snap.data() : null);
+  return {
+    kind: 'משותף',
+    async load(){ return pick(await ref.get()); },
+    async save(st){ await ref.set(packState(st)); },
+    subscribe(cb){ ref.onSnapshot(snap => cb(pick(snap))); }
+  };
+}
+
+/* המצב המשותף בין מסך הניהול למסך התצוגה: מי אושר לפרסום, יעדי אופליין
+   שהוזנו ידנית, והאם הקונפטי דולק. שלושת האחסונים מחזירים ומקבלים את אותו
+   מבנה, כך שמעבר לשרת אמיתי הוא החלפת מימוש אחד. */
+/* manual = פרסום רק אחרי אישור ידני. false = כל מי שלוקח יעד בצ'רידי
+   עולה למסך לבד. זה מצב של האירוע כולו ולא של מכשיר אחד, ולכן הוא יושב
+   באחסון המשותף: החלפה בנייד משנה מיד את מסך ההקרנה ואת כל הצופים. */
+const emptyState = () => ({ approved:new Set(), offline:[], confetti:false, manual:true });
+const packState  = st => ({ approved:[...st.approved].map(String),
+                            offline: st.offline || [], confetti: !!st.confetti,
+                            manual: st.manual !== false,
+                            updatedAt: Date.now() });
+const unpackState = d => ({
+  approved: new Set(((d && d.approved) || []).map(String)),
+  offline:  Array.isArray(d && d.offline) ? d.offline : [],
+  confetti: !!(d && d.confetti),
+  manual:   !d || d.manual === undefined ? true : d.manual !== false
+});
+
+function storeLocal(){
+  const KEY = 'bhg.state.v1', OLD = 'bhg.approved.v1';
+  let ch = null;
+  try { ch = new BroadcastChannel('bhg-approved'); } catch(e){}
+  const read = () => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if(raw) return unpackState(JSON.parse(raw));
+      const old = JSON.parse(localStorage.getItem(OLD) || '[]');   // הגירה מהגרסה הקודמת
+      return unpackState({approved: old});
+    } catch(e){ return emptyState(); }
+  };
+  return {
+    kind: 'מקומי',
+    async load(){ return read(); },
+    async save(st){
+      try { localStorage.setItem(KEY, JSON.stringify(packState(st))); } catch(e){}
+      if(ch) ch.postMessage('x');
+    },
+    subscribe(cb){
+      if(ch) ch.onmessage = ()=> cb(read());
+      addEventListener('storage', e => { if(e.key===KEY) cb(read()); });
+    }
+  };
+}
+
+let STORE = storeLocal();
+function applyState(st){
+  APPROVED = st.approved;
+  OFFLINE  = st.offline || [];
+  CONFETTI_ON = !!st.confetti;
+  MANUAL   = st.manual !== false;
+  CFG.approval = MANUAL;          /* גיבוי מקומי, לשימוש כשאין שרת */
+}
+const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFETTI_ON, manual:MANUAL});
+async function saveState(){
+  try { await STORE.save(currentState()); }
+  catch(e){
+    blog('שמירה', 'נכשלה: ' + (e && (e.code || e.message)));
+    if(e && e.code === 401){
+      setAdminKey('');
+      askAdminKey('הסיסמה שגויה או פגה. הקלד שוב ולחץ שוב על מה שרצית לפרסם.');
+    } else alert('השמירה נכשלה. בדוק חיבור ונסה שוב.');
+  }
+}
+
+/* שער הסיסמה של מסך הניהול. רלוונטי רק כשיש שרת משותף: בלעדיו אין מה
+   להגן עליו, כי כל מכשיר שומר אצלו בלבד.
+   הסיסמה נשמרת ליממה במכשיר. מכשיר חדש נשאל בפעם הראשונה. */
+function askAdminKey(msg){
+  const box = $('admLock'); if(!box) return;
+  const need = STORE.kind === 'שרת' && !adminKey();
+  box.classList.toggle('is-on', need);
+  if(need && msg) $('admLockMsg').textContent = msg;
+}
+
+async function initStore(){
+  const SURL = storeUrl();
+  if(SURL){
+    const s = storeRemote(SURL);
+    try { applyState(await s.load()); STORE = s; }
+    catch(e){ console.warn('[BHG] השרת לא זמין, אחסון מקומי', e); applyState(await STORE.load()); }
+  } else {
+    let done = false;
+    try {
+      const db = window.claude && await window.claude.use('db');
+      if(db){ const s = storeClaudeDb(db); applyState(await s.load()); STORE = s; done = true; }
+    } catch(e){}
+    if(!done) applyState(await STORE.load());
+  }
+  STORE.subscribe(st => { applyState(st); onApprovalChange(); });
+  STORE_READY = true;
+  onApprovalChange();
+}
+
+function onApprovalChange(){
+  const tag = $('admStore'); if(tag) tag.textContent = STORE.kind;
+  data = currentData();
+  if(isAdminView()) renderAdmin();
+  else { render(); restart(); spotScan(true); applyConfetti(); }
+}
+
+async function setApproved(id, on){
+  id = String(id);
+  if(on) APPROVED.add(id); else APPROVED.delete(id);
+  blog('פרסום', (on ? 'פורסם ' : 'הוסתר ') + id);
+  renderAdmin(); await saveState();
+}
+async function setApprovedMany(ids, on){
+  ids.forEach(i => on ? APPROVED.add(String(i)) : APPROVED.delete(String(i)));
+  blog('פרסום', (on ? 'פרסום מרובה ' : 'הסתרה מרובה ') + ids.length);
+  renderAdmin(); await saveState();
+}
+
+/* ---- יעד אופליין: מישהו שהתחייב באולם ולא נרשם באתר ---- */
+async function addOffline(name, house, goal){
+  const o = { id:'off_' + Date.now().toString(36), name, house, goal,
+              createdAt: new Date().toISOString() };
+  OFFLINE = OFFLINE.concat([o]);
+  APPROVED.add(o.id);          /* הוזן ידנית, ולכן מפורסם מיד */
+  blog('אופליין', 'נוסף ' + name + ' · ' + house + ' · ' + goal);
+  data = currentData();
+  renderAdmin(); await saveState();
+  return o;
+}
+async function removeOffline(id){
+  OFFLINE = OFFLINE.filter(o => o.id !== String(id));
+  APPROVED.delete(String(id));
+  data = currentData();
+  renderAdmin(); await saveState();
+}
+/* מעבר בין אישור ידני לפרסום אוטומטי. הפעולה הכי חשובה באירוע, ולכן
+   היא יושבת בראש מסך הניהול ולא בתוך פאנל ההגדרות. */
+async function setManual(on){
+  MANUAL = !!on;
+  blog('מצב', on ? 'עבר לאישור ידני' : 'עבר לפרסום אוטומטי');
+  CFG.approval = MANUAL; saveCfg();
+  data = currentData();
+  if(!isAdminView()){ render(); restart(); spotScan(true); }
+  renderAdmin(); syncPanel();
+  await saveState();
+}
+async function setConfetti(on){
+  CONFETTI_ON = !!on;
+  blog('קונפטי', on ? 'הופעל' : 'נעצר');
+  if(!isAdminView()) applyConfetti();
+  renderAdmin(); await saveState();
+  if(CTL) try { CTL.postMessage(CONFETTI_ON ? 'confetti-on' : 'confetti-off'); } catch(e){}
+}
+
+/* מי מותר להציג על המסך */
+const isPublished = a => !MANUAL || APPROVED.has(String(a.id));
+
+/* ============================ ממשק הניהול ============================ */
+let ADM_ONLY_WAIT = false;
+
+let ADM_SORT = 'new';
+const ADM_CMP = {
+  new : cmpNew,
+  old : cmpOld,
+  abc : (x,y) => String(x.name).localeCompare(String(y.name), 'he'),
+  high: (x,y) => (y.goal - x.goal) || cmpNew(x,y),
+  low : (x,y) => (x.goal - y.goal) || cmpNew(x,y)
+};
+
+/* חלון כללי. שתי ההגדרות שנוגעים בהן פעם אחת, בחירת הבתים והזנת יעד
+   אופליין, עברו לכאן כדי שמסך הניהול בנייד יישאר קריא. */
+let MDL_OK = null;
+function openModal(title, html, okLabel, onOk){
+  $('mdlH').textContent = title;
+  $('mdlB').innerHTML = html;
+  $('mdlOk').textContent = okLabel || 'אישור';
+  $('mdlOk').style.display = onOk ? '' : 'none';
+  $('mdlNo').textContent = onOk ? 'ביטול' : 'סגור';
+  MDL_OK = onOk || null;
+  $('mdl').classList.add('is-on');
+}
+function closeModal(){ $('mdl').classList.remove('is-on'); MDL_OK = null; }
+
+/* בחירת הבתים שמוצגים על המסך הגדול */
+function openHousesModal(){
+  const hidden = CFG.houseHidden || {};
+  const rows = data.map(c => {
+    const off = !!hidden[c.title];
+    const n = c.ambassadors.filter(a => a.goal > 0 && APPROVED.has(String(a.id))).length;
+    return '<div class="mdl-row' + (off ? '' : ' on') + '" data-t="' + esc(c.title) + '"' +
+      ' style="' + houseVars(houseColor(c.title)) + '">' +
+      '<span class="bx">' + (off ? '' : '&#10003;') + '</span>' +
+      '<span>' + esc(c.title) + '<br><small>' + (off ? 'מוסתר מהמסך' : n + ' מפורסמים') + '</small></span></div>';
+  }).join('');
+  openModal('בתים שמוצגים על המסך', rows, null, null);
+  $('mdlB').querySelectorAll('.mdl-row').forEach(el => el.addEventListener('click', ()=>{
+    CFG.houseHidden = CFG.houseHidden || {};
+    const t = el.dataset.t;
+    if(CFG.houseHidden[t]) delete CFG.houseHidden[t]; else CFG.houseHidden[t] = true;
+    saveCfg(); syncPanel(); renderAdmin();
+    const on = !CFG.houseHidden[t];
+    el.classList.toggle('on', on);
+    el.querySelector('.bx').innerHTML = on ? '&#10003;' : '';
+    el.querySelector('small').textContent = on
+      ? (data.find(c=>c.title===t)||{ambassadors:[]}).ambassadors
+          .filter(a=>a.goal>0 && APPROVED.has(String(a.id))).length + ' מפורסמים'
+      : 'מוסתר מהמסך';
+  }));
+}
+
+/* הזנת יעד של מי שהתחייב באולם */
+function openOfflineModal(){
+  const houses = data.filter(c => c.title && c.title.trim());
+  openModal('הוספת יעד אופליין',
+    '<div class="mdl-fld"><label>שם השגריר</label><input id="offName" placeholder="שם מלא"></div>' +
+    '<div class="mdl-fld"><label>בית</label><select id="offHouse">' +
+      houses.map(c => '<option value="' + esc(c.title) + '">' + esc(c.title) + '</option>').join('') +
+    '</select></div>' +
+    '<div class="mdl-fld"><label>סכום היעד בשקלים</label>' +
+      '<input id="offGoal" type="number" inputmode="numeric" min="1" step="100" placeholder="לדוגמה 18000"></div>' +
+    '<div class="mdl-err" id="offErr"></div>' +
+    '<p style="margin:4px 0 0;font-size:11.5px;color:var(--txt-faint)">' +
+      'היעד נכנס מיד למסך ונספר בסכומים. אפשר להסיר אותו מהרשימה למטה.</p>',
+    'הוסף ופרסם',
+    async ()=>{
+      const name = $('offName').value.trim();
+      const house = $('offHouse').value;
+      const goal = Math.round(Number($('offGoal').value) || 0);
+      if(!name)     { $('offErr').textContent = 'צריך שם'; return false; }
+      if(!house)    { $('offErr').textContent = 'צריך לבחור בית'; return false; }
+      if(goal <= 0) { $('offErr').textContent = 'צריך סכום גדול מאפס'; return false; }
+      await addOffline(name, house, goal);
+      if(CTL) try { CTL.postMessage('refresh'); } catch(e){}
+      return true;
+    });
+  setTimeout(()=> { const el = $('offName'); if(el) el.focus(); }, 80);
+}
+
+function renderAdminHouses(){
+  const b = $('admHousesBtn'); if(!b) return;
+  const hidden = CFG.houseHidden || {};
+  const on = data.filter(c => !hidden[c.title]).length;
+  b.textContent = 'בתים על המסך ' + on + '/' + data.length;
+  b.classList.toggle('on', on < data.length);
+}
+
+function renderAdmin(){
+  if(!isAdminView() || !$('admBody')) return;
+  const q = ($('admQ').value || '').trim();
+  renderAdminHouses();
+  askAdminKey();
+  $('modeManual').classList.toggle('on', MANUAL);
+  $('modeAuto').classList.toggle('on', !MANUAL);
+  $('modeNote').textContent = MANUAL
+    ? 'רק מי שאתה מפרסם עולה למסך. זה המצב הנוכחי.'
+    : 'כל מי שלוקח יעד בצ׳רידי עולה למסך לבד, בלי אישור.';
+  $('admConf').classList.toggle('on', CONFETTI_ON);
+  $('admConf').innerHTML = CONFETTI_ON ? '&#9632; עצור קונפטי' : '&#127881; קונפטי';
+
+  let nWait = 0, nLive = 0, sum = 0;
+  data.forEach(c => c.ambassadors.forEach(a => {
+    if(a.goal <= 0) return;
+    if(APPROVED.has(String(a.id))){ nLive++; sum += a.goal; } else nWait++;
+  }));
+  $('kWait').textContent = nf.format(nWait);
+  $('kLive').textContent = nf.format(nLive);
+  $('kSum').textContent  = nf.format(sum) + ' ₪';
+
+  const houses = data.map(c => ({
+    title: c.title,
+    col:   houseColor(c.title),
+    rows:  c.ambassadors
+             .filter(a => a.goal > 0)
+             .filter(a => !q || a.name.includes(q) || c.title.includes(q))
+             .filter(a => !ADM_ONLY_WAIT || !APPROVED.has(String(a.id)))
+             .sort(ADM_CMP[ADM_SORT] || cmpNew)
+  })).filter(h => h.rows.length);
+
+  const body = $('admBody');
+  if(!houses.length){
+    body.innerHTML = '<p class="adm-empty">' +
+      (ADM_ONLY_WAIT ? 'אין ממתינים לאישור. הכל מפורסם.'
+                     : 'עדיין אין שגרירים שלקחו יעד.') + '</p>';
+  } else {
+    body.innerHTML = houses.map(h => {
+      const ids = h.rows.map(a => a.id);
+      const allOn = ids.length && ids.every(i => APPROVED.has(String(i)));
+      const live = h.rows.filter(a => APPROVED.has(String(a.id))).length;
+      return '<section class="adm-house" style="' + houseVars(h.col) + '">' +
+        '<div class="adm-house-h"><b>' + esc(h.title) + '</b>' +
+        '<small>' + live + '/' + h.rows.length + '</small>' +
+        '<button class="hAll" data-ids="' + ids.join(',') + '" data-on="' + (allOn?0:1) + '">' +
+        (allOn ? 'הסתר הכל' : 'פרסם הכל') + '</button></div>' +
+        h.rows.map(a => {
+          const on = APPROVED.has(String(a.id));
+          return '<div class="adm-row' + (on?'':' is-wait') + '">' +
+            '<span class="adm-name"><b>' + esc(a.name) +
+              (a.offline ? '<span class="adm-tag">אופליין</span>' : '') + '</b><i>' +
+            (on ? 'מפורסם' : 'ממתין לאישור') + '</i></span>' +
+            '<span class="adm-goal">' + nf.format(a.goal) + ' ₪' +
+              (a.offline ? ' <button class="adm-del" data-del="' + a.id + '">הסר</button>' : '') + '</span>' +
+            '<span class="adm-sw' + (on?' on':'') + '" data-id="' + a.id + '" role="switch"></span>' +
+          '</div>';
+        }).join('') + '</section>';
+    }).join('');
+
+    body.querySelectorAll('.adm-sw').forEach(el => el.addEventListener('click', () =>
+      setApproved(el.dataset.id, !APPROVED.has(String(el.dataset.id)))));
+    body.querySelectorAll('.hAll').forEach(el => el.addEventListener('click', () =>
+      setApprovedMany(el.dataset.ids.split(','), el.dataset.on === '1')));
+    body.querySelectorAll('.adm-del').forEach(el => el.addEventListener('click', () => {
+      if(confirm('להסיר את היעד הידני הזה?')) removeOffline(el.dataset.del);
+    }));
+  }
+
+  $('admNote').innerHTML = 'אחסון: <span class="adm-store">' + STORE.kind + '</span> · ' +
+    (STORE.kind === 'מקומי'
+      ? 'אחסון מקומי עובד רק על המכשיר הזה. כדי לנהל מהטלפון ולהקרין ממחשב אחר, צריך לחבר שרת משותף. ההוראות ב-server/DEPLOY.md.'
+      : 'מחובר לשרת. כל מסך שפתוח מקבל את השינוי תוך שניות, בלי לרענן.');
+}
+
+function initAdmin(){
+  document.body.classList.add('is-admin');
+  $('admBack').addEventListener('click', ()=>{
+    const u = new URL(location.href);
+    u.hash = ''; u.searchParams.delete('admin');
+    location.href = u.pathname.replace(/\+$/,'') + u.search;
+  });
+  $('admCfg').addEventListener('click', ()=>{ syncPanel(); $('cp').classList.toggle('is-open'); });
+  const useKey = ()=>{
+    const v = $('admKey').value.trim();
+    if(!v) return;
+    setAdminKey(v); $('admKey').value = '';
+    $('admLockMsg').textContent = 'כדי לפרסם צריך להקליד את סיסמת הניהול';
+    askAdminKey(); renderAdmin();
+  };
+  $('admKeyOk').addEventListener('click', useKey);
+  $('admKey').addEventListener('keydown', e => { if(e.key === 'Enter') useKey(); });
+  setTimeout(()=> askAdminKey(), 900);
+  $('admQ').addEventListener('input', renderAdmin);
+  $('admSort').addEventListener('change', function(){ ADM_SORT = this.value; renderAdmin(); });
+  $('admConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
+  $('modeManual').addEventListener('click', ()=> MANUAL || setManual(true));
+  $('modeAuto').addEventListener('click', ()=>{
+    if(!MANUAL) return;
+    if(confirm('לעבור לפרסום אוטומטי? מעכשיו כל מי שלוקח יעד בצ׳רידי יעלה למסך מיד, בלי אישור שלך.'))
+      setManual(false);
+  });
+  $('admHousesBtn').addEventListener('click', openHousesModal);
+  $('admOffBtn').addEventListener('click', openOfflineModal);
+  $('mdlNo').addEventListener('click', closeModal);
+  $('mdlOk').addEventListener('click', async ()=>{
+    if(!MDL_OK) return closeModal();
+    const btn = $('mdlOk'); btn.disabled = true;
+    try { if(await MDL_OK() !== false) closeModal(); }
+    finally { btn.disabled = false; }
+  });
+  $('mdl').addEventListener('click', e => { if(e.target === $('mdl')) closeModal(); });
+  addEventListener('keydown', e => { if(e.key === 'Escape' && $('mdl').classList.contains('is-on')) closeModal(); });
+  $('admFilter').addEventListener('click', function(){
+    ADM_ONLY_WAIT = !ADM_ONLY_WAIT;
+    this.classList.toggle('on', ADM_ONLY_WAIT);
+    renderAdmin();
+  });
+  $('admReload').addEventListener('click', async ()=>{ await pullLive(); renderAdmin(); });
+  $('admAll').addEventListener('click', ()=>{
+    const ids = data.flatMap(c => c.ambassadors.filter(a => a.goal > 0).map(a => a.id));
+    const pending = ids.filter(i => !APPROVED.has(String(i))).length;
+    if(confirm('לפרסם את כל ' + pending + ' הממתינים?')) setApprovedMany(ids, true);
+  });
+  $('admNone').addEventListener('click', ()=>{
+    if(confirm('להסתיר את כל השגרירים מהמסך?')) setApprovedMany([...APPROVED], false);
+  });
+  renderAdmin();
+}
+
+/* ======================= צבעים ======================= */
+const hex2rgb = h => { h=String(h).replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join('');
+  return [parseInt(h.slice(0,2),16)||0, parseInt(h.slice(2,4),16)||0, parseInt(h.slice(4,6),16)||0]; };
+const rgb2hex = c => '#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const lum = ([r,g,b]) => { const f=v=>{v/=255; return v<=.03928 ? v/12.92 : Math.pow((v+.055)/1.055,2.4);};
+  return .2126*f(r)+.7152*f(g)+.0722*f(b); };
+const contrast = (a,b) => { const L1=lum(a), L2=lum(b);
+  return (Math.max(L1,L2)+.05)/(Math.min(L1,L2)+.05); };
+const mix     = (a,b,t) => a.map((v,i)=> v + (b[i]-v)*t);
+const lighten = (c,t)   => mix(c,[255,255,255],t);
+const darken  = (c,t)   => mix(c,[0,0,0],t);
+const dist    = (a,b)   => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+function rgb2hsl([r,g,b]){ r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, d=mx-mn;
+  if(!d) return [0,0,l];
+  const sa = l>.5 ? d/(2-mx-mn) : d/(mx+mn);
+  let h = mx===r ? ((g-b)/d + (g<b?6:0)) : mx===g ? ((b-r)/d+2) : ((r-g)/d+4);
+  return [h*60, sa, l]; }
+
+/* מבהיר או מכהה צבע עד שהוא עובר יחס ניגודיות מול הרקע */
+function fit(c, bg, target){
+  const up = lum(bg) < .3;
+  let out = c.slice();
+  for(let i=0;i<24 && contrast(out,bg) < target;i++) out = up ? lighten(out,.07) : darken(out,.07);
+  return out;
+}
+
+function applyFit(){
+  const st = document.querySelector('.stage');
+  const tag = $('fitTag');
+  document.body.classList.toggle('is-stacked', isStacked());
+  st.classList.toggle('is-stacked', isStacked());
+  document.body.classList.toggle('is-fit', isFixed());
+  st.classList.toggle('is-fixed', isFixed());
+
+  if(isFixed()){
+    const w = Math.max(320, CFG.ledW|0), h = Math.max(240, CFG.ledH|0);
+    const k = Math.min(innerWidth / w, innerHeight / h);
+    st.style.width = w+'px'; st.style.height = h+'px';
+    st.style.transform = `scale(${k})`;
+    st.style.top   = Math.max(0,(innerHeight - h*k)/2) + 'px';
+    st.style.right = Math.max(0,(innerWidth  - w*k)/2) + 'px';
+    tag.style.display = '';
+    tag.textContent = `מדמה ${w}×${h} · ${Math.round(k*100)}%`;
+  } else {
+    st.style.cssText = st.style.cssText
+      .replace(/width:[^;]*;?/,'').replace(/height:[^;]*;?/,'')
+      .replace(/transform:[^;]*;?/,'').replace(/top:[^;]*;?/,'').replace(/right:[^;]*;?/,'');
+    st.style.width=''; st.style.height=''; st.style.transform=''; st.style.top=''; st.style.right='';
+    tag.style.display = 'none';
+  }
+}
+
+function applyCfg(){
+  const r = document.documentElement.style;
+  r.setProperty('--s',   CFG.s);
+  r.setProperty('--gap', CFG.gap+'px');
+  $('track').style.transition = (CFG.animate && !isStacked()) ? '' : 'none';
+  applyFit();
+
+  const bg=hex2rgb(CFG.bg), tx=hex2rgb(CFG.txt), ac=hex2rgb(CFG.acc),
+        mu=hex2rgb(CFG.mut), a2=hex2rgb(CFG.acc2);
+  const dark = lum(bg) < .35;
+  const set=(k,v)=>r.setProperty(k,v);
+
+  set('--bg-rgb',  bg.map(Math.round).join(','));
+  set('--txt-rgb', tx.map(Math.round).join(','));
+  set('--acc-rgb', ac.map(Math.round).join(','));
+  set('--acc2-rgb',a2.map(Math.round).join(','));
+
+  set('--navy-0', rgb2hex(bg));
+  set('--navy-1', rgb2hex(dark ? lighten(bg,.10) : darken(bg,.04)));
+  set('--txt',    rgb2hex(tx));
+  set('--txt-dim',   rgb2hex(mu));
+  set('--txt-faint', rgb2hex(mix(mu,bg,.35)));
+  set('--gold',      rgb2hex(ac));
+  set('--gold-lite', rgb2hex(dark ? lighten(ac,.22) : darken(ac,.12)));
+  set('--ice',       rgb2hex(a2));
+  set('--acc2-lite', rgb2hex(dark ? lighten(a2,.30) : darken(a2,.18)));
+  set('--on-acc',    contrast(ac,[0,0,0]) >= contrast(ac,[255,255,255]) ? '#0A0A0F' : '#FFFFFF');
+  set('--g1', `rgba(${mix(bg, dark?lighten(a2,.1):darken(a2,.1), .28).map(Math.round).join(',')},.85)`);
+  set('--g2', `rgba(var(--acc2-rgb),${dark?.10:.07})`);
+  set('--g3', `rgba(var(--acc-rgb),${dark?.07:.05})`);
+  set('--logo-filter', dark ? 'none' : 'invert(1)');
+  document.body.style.background = rgb2hex(bg);
+}
+
+/* ---- שילובים מומלצים, כולם נבדקו לניגודיות ---- */
+const PRESETS = [
+  {n:'כחול לילה',     bg:'#070F2E', txt:'#FFFFFF', acc:'#F7D35C', mut:'#9BA6C8', acc2:'#8FD3F5'},
+  {n:'פחם וזהב',      bg:'#0E0E12', txt:'#FFFFFF', acc:'#E8B64C', mut:'#A3A3AC', acc2:'#7FD1C1'},
+  {n:'יער ונחושת',    bg:'#06231C', txt:'#F2FBF7', acc:'#E79A47', mut:'#8FB3A7', acc2:'#6FD3A6'},
+  {n:'בורדו וחול',    bg:'#2A0A14', txt:'#FFF4EC', acc:'#F0B86E', mut:'#C39AA2', acc2:'#F2867A'},
+  {n:'סגול ולימון',   bg:'#150A2E', txt:'#FFFFFF', acc:'#E6E24F', mut:'#A99BC9', acc2:'#B39BFF'},
+  {n:'תכלת ארגוני',   bg:'#041C2C', txt:'#FFFFFF', acc:'#FFC24B', mut:'#8FA8B8', acc2:'#56C7E8'},
+  {n:'שחור ולבן',     bg:'#0A0A0A', txt:'#FFFFFF', acc:'#FFFFFF', mut:'#9A9A9A', acc2:'#C9C9C9'},
+  {n:'יום בהיר',      bg:'#F3F5F9', txt:'#101728', acc:'#A96B10', mut:'#5A6480', acc2:'#17648F'}
+];
+
+function swatchHTML(pp){
+  return `<i><s style="background:${pp.bg}"></s><s style="background:${pp.acc}"></s>` +
+         `<s style="background:${pp.acc2}"></s><s style="background:${pp.txt}"></s></i>`;
+}
+function applyPalette(pp){
+  CFG.bg=pp.bg; CFG.txt=pp.txt; CFG.acc=pp.acc; CFG.mut=pp.mut; CFG.acc2=pp.acc2;
+  commit();
+}
+function renderPresets(){
+  $('palPresets').innerHTML = PRESETS.map((pp,i)=>
+    `<button data-i="${i}">${swatchHTML(pp)}<span>${pp.n}</span></button>`).join('');
+  $('palPresets').addEventListener('click', e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    applyPalette(PRESETS[+b.dataset.i]);
+  });
+}
+
+/* ---- חילוץ ערכה מקובץ הלוגו ---- */
+function extractColors(img){
+  const n=72, cv=document.createElement('canvas'); cv.width=n; cv.height=n;
+  const cx=cv.getContext('2d',{willReadFrequently:true});
+  cx.drawImage(img,0,0,n,n);
+  let d; try{ d=cx.getImageData(0,0,n,n).data; }catch(e){ return []; }
+  const map=new Map();
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]<140) continue;
+    const r=d[i],g=d[i+1],b=d[i+2];
+    const key=((r>>4)<<8)|((g>>4)<<4)|(b>>4);
+    const e=map.get(key)||[0,0,0,0];
+    e[0]+=r; e[1]+=g; e[2]+=b; e[3]++; map.set(key,e);
+  }
+  const list=[...map.values()].map(e=>({c:[e[0]/e[3],e[1]/e[3],e[2]/e[3]], n:e[3]}))
+                              .sort((a,b)=>b.n-a.n);
+  const out=[];
+  for(const x of list){ if(out.every(o=>dist(o,x.c)>58)) out.push(x.c); if(out.length>=6) break; }
+  return out;
+}
+
+function palettesFromLogo(cols){
+  if(!cols.length) return [];
+  const info  = cols.map(c=>({c, h:rgb2hsl(c), L:lum(c)}));
+  const vivid = info.filter(x=> x.h[1]>.22 && x.L>.05 && x.L<.82).sort((a,b)=> b.h[1]-a.h[1]);
+  const byL   = info.slice().sort((a,b)=> a.L-b.L);
+  const A  = (vivid[0] || byL[byL.length-1]).c;
+  const B  = (vivid[1] || vivid[0] || byL[0]).c;
+  const dk = byL[0].c;
+
+  const mk = (bgBase, accBase, acc2Base, name) => {
+    let bg = bgBase;
+    for(let i=0;i<30 && lum(bg)>.045;i++) bg = darken(bg,.1);
+    const txt  = '#FFFFFF';
+    const acc  = rgb2hex(fit(accBase,  hex2rgb(bg), 6));
+    const acc2 = rgb2hex(fit(acc2Base, hex2rgb(bg), 4.5));
+    const mut  = rgb2hex(mix(hex2rgb(txt), bg, .42));
+    return {n:name, bg:rgb2hex(bg), txt, acc, mut, acc2};
+  };
+
+  return [
+    mk(dk.slice(),            A, B, 'מהלוגו: רקע כהה'),
+    mk(mix(A,[0,0,0],.88),    A, B, 'מהלוגו: גוון ראשי'),
+    mk([11,11,16],            A, B, 'מהלוגו: שחור ניטרלי'),
+    mk(mix(B,[0,0,0],.88),    B, A, 'מהלוגו: צבעים הפוכים')
+  ];
+}
+
+function handleLogo(file){
+  const box = $('logoOut');
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = ()=>{
+    const cols = extractColors(img);
+    URL.revokeObjectURL(url);
+    if(!cols.length){ box.innerHTML = '<div class="ctr">לא הצלחתי לקרוא צבעים מהקובץ. נסה PNG או JPG.</div>'; return; }
+    const pal = palettesFromLogo(cols);
+    box.innerHTML =
+      `<div class="ctr">נמצאו בלוגו: ${cols.map(c=>
+        `<span style="display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-3px;
+         border:1px solid rgba(var(--txt-rgb),.25);background:${rgb2hex(c)}"></span>`).join(' ')}
+       <br>ארבע הצעות שנבדקו לניגודיות מול הרקע:</div>
+       <div class="pal" id="palLogo">${pal.map((pp,i)=>
+         `<button data-i="${i}">${swatchHTML(pp)}<span>${pp.n.replace('מהלוגו: ','')}</span></button>`).join('')}</div>`;
+    $('palLogo').addEventListener('click', e=>{
+      const b=e.target.closest('button'); if(!b) return;
+      applyPalette(pal[+b.dataset.i]);
+    });
+  };
+  img.onerror = ()=>{ box.innerHTML = '<div class="ctr">לא הצלחתי לפתוח את הקובץ.</div>'; };
+  img.src = url;
+}
+
+/* ---- דוח ניגודיות ---- */
+function contrastReport(){
+  const bg=hex2rgb(CFG.bg);
+  const rows=[['טקסט ראשי',CFG.txt],['סכומים',CFG.acc],['טקסט משני',CFG.mut],['צבע משני',CFG.acc2]];
+  const verdict = r => r>=4.5 ? ['ok','מצוין'] : r>=3 ? ['warn','גבולי, מתאים לטקסט גדול בלבד'] : ['bad','חלש מדי'];
+  return 'ניגודיות מול הרקע:<br>' + rows.map(([n,h])=>{
+    const r = contrast(hex2rgb(h), bg), [cls,txt] = verdict(r);
+    return `${n}: <b class="${cls}">${r.toFixed(1)}:1</b> <span class="${cls}">${txt}</span>`;
+  }).join('<br>');
+}
+
+function seg(id, key, cast){
+  const box = $(id);
+  box.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    CFG[key] = cast(b.dataset.v);
+    commit();
+  });
+}
+function range(id, valId, key, fmt, cast){
+  const el = $(id);
+  el.addEventListener('input', ()=>{
+    CFG[key] = cast(el.value);
+    $(valId).textContent = fmt(CFG[key]);
+    commit();
+  });
+}
+function sw(id, key){
+  $(id).addEventListener('click', ()=>{ CFG[key] = !CFG[key]; commit(); });
+}
+
+$('segMode').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  CFG.mode = b.dataset.v;
+  const m = MODES[CFG.mode];
+  if(m) Object.assign(CFG, m);
+  commit();
+});
+$('segRes').innerHTML = RESOLUTIONS.map(([w,h,n],i)=>
+  `<button data-i="${i}">${w}×${h}<br><small style="opacity:.6">${n}</small></button>`).join('');
+$('segRes').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  const [w,h] = RESOLUTIONS[+b.dataset.i];
+  CFG.ledW=w; CFG.ledH=h;
+  if(!isFixed()) CFG.mode='led';
+  commit();
+});
+['ledW','ledH'].forEach(id=> $(id).addEventListener('change', ()=>{
+  CFG.ledW = Math.max(320, Number($('ledW').value)||1920);
+  CFG.ledH = Math.max(240, Number($('ledH').value)||1080);
+  if(!isFixed()) CFG.mode='custom';
+  commit();
+}));
+
+seg('segHouseCols','houseCols', Number);
+seg('segThresh','threshMode', String);
+seg('segCardSort','cardSort', String);
+seg('segSort','listSort',    String);
+[['cBg','bg'],['cTxt','txt'],['cAcc','acc'],['cMut','mut'],['cAcc2','acc2']].forEach(([id,key])=>{
+  $(id).addEventListener('input', ()=>{ CFG[key] = $(id).value; saveCfg(); applyCfg(); syncPanel(); });
+});
+$('logoFile').addEventListener('change', function(){ if(this.files && this.files[0]) handleLogo(this.files[0]); });
+
+$('nThresh').addEventListener('change', ()=>{
+  CFG.threshold = Math.max(0, Number($('nThresh').value)||0);
+  commit();
+});
+seg('segListCols','listCols',  Number);
+range('rCard','vCard','cardTarget', v=>v+'px', Number);
+range('rRows','vRows','listRows',   v=>v+' שורות', Number);
+range('rHold','vHold','holdSec',    v=>v+' שנ׳', Number);
+range('rSpot','vSpot','spotSec',    v=>v+' שנ׳', Number);
+range('rScale','vScale','s',        v=>Math.round(v*100)+'%', Number);
+range('rGap','vGap','gap',          v=>v+'px', Number);
+['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swSpot:spot','swCountAll:countAll']
+  .forEach(pair=>{ const [id,key]=pair.split(':'); sw(id,key); });
+/* מתג האישור בפאנל מפעיל את אותו דגל משותף שהכפתורים בראש הניהול מפעילים */
+$('swApproval').addEventListener('click', ()=> setManual(!MANUAL));
+
+function commit(){
+  AUTO_ROWS = null; fitTries = 0;
+  if(!CFG.showHouses && !CFG.showAll) CFG.showHouses = true;
+  data = currentData();
+  saveCfg(); applyCfg(); syncPanel();
+  index = 0; render(); restart();
+  spotScan(false);
+  if(isAdminView()) renderAdmin();
+}
+
+function syncPanel(){
+  $('segHouseCols').querySelectorAll('button').forEach(b=>
+    b.classList.toggle('is-on', Number(b.dataset.v)===CFG.houseCols));
+  $('segListCols').querySelectorAll('button').forEach(b=>
+    b.classList.toggle('is-on', Number(b.dataset.v)===CFG.listCols));
+  $('segMode').querySelectorAll('button').forEach(b=>
+    b.classList.toggle('is-on', b.dataset.v===CFG.mode));
+  $('segRes').querySelectorAll('button').forEach(b=>{
+    const [w,h] = RESOLUTIONS[+b.dataset.i];
+    b.classList.toggle('is-on', isFixed() && w===CFG.ledW && h===CFG.ledH);
+  });
+  $('ledW').value = CFG.ledW; $('ledH').value = CFG.ledH;
+  $('resBox').style.display = isFixed() ? '' : 'none';
+  $('modeOut').innerHTML =
+    CFG.mode==='mobile' ? 'גלילה אנכית, עמודה אחת, בלי החלפה אוטומטית. מתאים לצפייה אישית בטלפון מהקהל.' :
+    CFG.mode==='barco'  ? 'מתפרס על כל החלון. מתאים להקרנה ולשיתוף מסך בזום.' :
+    `מדמה מסך בגודל <b>${CFG.ledW}×${CFG.ledH}</b> ומציג אותו מוקטן לחלון. מה שרואים כאן זה בדיוק מה שיצא על המסך.`;
+
+  $('segCardSort').querySelectorAll('button').forEach(b=>
+    b.classList.toggle('is-on', b.dataset.v===CFG.cardSort));
+  $('segThresh').querySelectorAll('button').forEach(b=>
+    b.classList.toggle('is-on', b.dataset.v===CFG.threshMode));
+  $('segSort').querySelectorAll('button').forEach(b=>
+    b.classList.toggle('is-on', b.dataset.v===CFG.listSort));
+  $('nThresh').value = CFG.threshold;
+  $('cBg').value=CFG.bg; $('cTxt').value=CFG.txt; $('cAcc').value=CFG.acc;
+  $('cMut').value=CFG.mut; $('cAcc2').value=CFG.acc2;
+  $('ctrOut').innerHTML = contrastReport();
+  renderHouses();
+
+  $('rCard').value = CFG.cardTarget; $('vCard').textContent = CFG.cardTarget+'px';
+  $('rRows').value = CFG.listRows;
+  $('vRows').textContent = (AUTO_ROWS && AUTO_ROWS < CFG.listRows)
+    ? AUTO_ROWS + ' בפועל' : CFG.listRows + ' שורות';
+  $('rHold').value = CFG.holdSec;    $('vHold').textContent = CFG.holdSec+' שנ׳';
+  $('rSpot').value = CFG.spotSec;    $('vSpot').textContent = CFG.spotSec+' שנ׳';
+  $('swConf').classList.toggle('is-on', CONFETTI_ON);
+  { const adm = isAdminView(), u = adm ? displayUrl() : adminUrl(), lbl = adm ? 'פתח את מסך התצוגה' : 'פתח ממשק ניהול';
+    $('cpAdminOpen').href = u; $('cpAdminUrl').textContent = u;
+    $('cpAdminOpen').textContent = lbl; $('cpAdmin').textContent = lbl; }
+  $('rScale').value= CFG.s;          $('vScale').textContent= Math.round(CFG.s*100)+'%';
+  $('rGap').value  = CFG.gap;        $('vGap').textContent  = CFG.gap+'px';
+
+  [['swAuto','auto'],['swAnim','animate'],['swMarq','marquee'],
+   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot'],['swCountAll','countAll']]
+    .forEach(([id,key])=> $(id).classList.toggle('is-on', !!CFG[key]));
+  $('swApproval').classList.toggle('is-on', MANUAL);
+
+  const thAll = applyThreshold(allGoals(vis()));
+  const all   = thAll.rows;
+  const t     = totals(vis());
+  const cpp   = colsPerPage();
+  const hPg   = Math.max(1, Math.ceil(vis().length / cpp));
+  const per   = CFG.listCols * effRows();
+  const lPg   = Math.max(1, Math.ceil(all.length / per));
+  const cycle = (CFG.showHouses?hPg:0) + (CFG.showAll?lPg:0);
+  $('cpOut').innerHTML =
+    `כרגע בנתונים: <b>${data.length}</b> בתים · <b>${t.listed}</b> שגרירים · <b>${t.withGoal}</b> לקחו יעד<br>` +
+    `לפי בתים: <b>${cpp}</b> עמודות → <b>${hPg}</b> עמודים<br>` +
+    `כל היעדים: <b>${CFG.listCols}×${effRows()} = ${per}</b> בעמוד → <b>${lPg}</b> עמודים` +
+    ((AUTO_ROWS && AUTO_ROWS < CFG.listRows)
+      ? ` <span style="color:var(--ice)">(הוקטן מ-${CFG.listRows} כדי שהטקסט לא ייחתך)</span>` : '') + '<br>' +
+    `סבב מלא: <b>${cycle}</b> מסכים · <b>${cycle*CFG.holdSec}</b> שניות` +
+    (CFG.threshMode==='off' ? '' :
+      `<br>סף ${nf.format(CFG.threshold)} ₪: ` + (CFG.threshMode==='only'
+        ? `<b>${thAll.hidden}</b> יעדים מתחת לסף מוסתרים`
+        : `מעל הסף ראשונים, מתחת לסף בתחתית`));
+}
+
+
+/* ======================= מופע פרסום =======================
+   משווים את רשימת המוצגים הנוכחית לקודמת. מי שנוסף (אושר בממשק הניהול, או
+   נכנס אוטומטית כשהאישור הידני כבוי) מקבל מופע של CFG.spotSec שניות.
+   הטעינה הראשונה ושינוי הגדרות רק מעדכנים את קו הבסיס ולא מפעילים מופע.
+   פרסום גורף מציג עד 5 ראשונים כדי לא לחסום את המסך לדקות. */
+let SPOT_SEEN = null, SPOT_Q = [], SPOT_BUSY = false, STORE_READY = false;
+const SPOT_MAX_BATCH = 5;
+function spotVisible(){
+  const m = new Map();
+  vis().forEach(c => c.ambassadors.forEach(a => {
+    if(a.goal > 0 && isPublished(a) && !(CFG.threshMode === 'only' && a.goal < CFG.threshold))
+      m.set(String(a.id), {name:a.name, goal:a.goal, house:c.title});
+  }));
+  return m;
+}
+function spotScan(announce){
+  if(isAdminView()) return;
+  if(MANUAL && !STORE_READY) return;
+  if(!CFG.demo && !LAST_OK) return;
+  const now = spotVisible();
+  if(SPOT_SEEN && announce && CFG.spot){
+    const fresh = [...now].filter(([id]) => !SPOT_SEEN.has(id)).map(([,v]) => v);
+    SPOT_Q.push(...fresh.slice(0, SPOT_MAX_BATCH));
+    spotNext();
+  }
+  SPOT_SEEN = new Set(now.keys());
+}
+function spotPlace(el, house){
+  const stage = document.querySelector('.stage');
+  el.classList.remove('spot--float');
+  el.style.left = el.style.top = el.style.width = el.style.height = '';
+  let card = null;
+  if(!isStacked()){
+    const slide = $('track').children[index];
+    if(slide) card = [...slide.querySelectorAll('.card')].find(c => c.dataset.house === house) || null;
+  }
+  if(!card){ el.classList.add('spot--float'); return; }
+  const sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth || 1;
+  const cr = card.getBoundingClientRect();
+  const anchor = card.querySelector('.rows-wrap, .empty') || card;
+  const ar = anchor.getBoundingClientRect();
+  const H = sr.height / k, inset = cr.width / k * .04;
+  const h = Math.max(150, Math.min(H * .24, (cr.bottom - ar.top) / k - inset));
+  el.style.left   = ((cr.left - sr.left) / k + inset) + 'px';
+  el.style.width  = (cr.width / k - inset * 2) + 'px';
+  el.style.top    = ((ar.top - sr.top) / k + 4) + 'px';
+  el.style.height = h + 'px';
+}
+function spotNext(){
+  if(SPOT_BUSY || !SPOT_Q.length) return;
+  SPOT_BUSY = true;
+  const p = SPOT_Q.shift(), el = $('spot');
+  el.setAttribute('style', houseVars(houseColor(p.house)));
+  el.style.setProperty('--k', 1);
+  el.innerHTML = `<div class="spot-in"><div class="spot-tx">
+    <span class="spot-house">${esc(p.house)}</span>
+    <span class="spot-name">${esc(p.name)}</span>
+    <span class="spot-goal"><span class="num">${nf.format(p.goal)}</span><span class="cur">₪</span></span>
+  </div></div>`;
+  spotPlace(el, p.house);
+  el.classList.remove('is-out'); el.classList.add('is-on');
+  /* הטקסט לא נחתך: מקטינים את הגופן עד שהכול נכנס במסגרת */
+  const box = el.firstElementChild, tx = box.firstElementChild;
+  const cs = getComputedStyle(box);
+  const maxH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let kf = 1;
+  while(kf > .4 && (tx.offsetHeight > maxH || tx.scrollWidth > tx.clientWidth + 1)){
+    kf -= .06; el.style.setProperty('--k', kf.toFixed(2));
+  }
+  setTimeout(() => {
+    el.classList.add('is-out');
+    setTimeout(() => { el.classList.remove('is-on','is-out'); SPOT_BUSY = false; spotNext(); }, 420);
+  }, Math.max(1, CFG.spotSec) * 1000);
+}
+function spotDemo(){
+  const all = [...spotVisible().values()];
+  const first = vis()[0] || data[0];
+  SPOT_Q.push(all.length ? all[Math.floor(Math.random() * all.length)]
+                         : {name:'ישראל ישראלי', goal:18000, house:first ? first.title : 'בית הגלגלים'});
+  spotNext();
+}
+const displayUrl = () => location.href.split('#')[0].split('?')[0].replace(/admin\/?$/,'').replace(/\+$/,'');
+const adminUrl = () => displayUrl() + '#admin';
+/* ההגדרות נערכות בממשק הניהול ונשמרות ב-localStorage. מסך תצוגה שפתוח באותו
+   דפדפן קולט את השינוי מיד, בלי רענון. */
+let CTL = null; try { CTL = new BroadcastChannel('bhg.ctl'); } catch(e){}
+if(!isAdminView()){
+  addEventListener('storage', e => {
+    if(e.key !== 'bhg.cfg14' || !e.newValue) return;
+    try { CFG = Object.assign({}, DEFAULTS, JSON.parse(e.newValue)); } catch(err){ return; }
+    AUTO_ROWS = null; fitTries = 0;
+    data = currentData(); applyCfg(); render(); restart(); spotScan(false);
+  });
+  if(CTL) CTL.onmessage = e => {
+    if(e.data === 'spot') spotDemo();
+    if(e.data === 'confetti-on'){  CONFETTI_ON = true;  applyConfetti(); }
+    if(e.data === 'confetti-off'){ CONFETTI_ON = false; applyConfetti(); }
+    if(e.data === 'refresh'){ data = currentData(); render(); restart(); spotScan(true); }
+  };
+}
+
+/* ======================= קונפטי ======================= */
+let CONF_RAF = null, CONF_P = [], CONF_LAST = 0;
+function confettiColors(){
+  const base = [CFG.acc, CFG.acc2, CFG.txt].concat(data.map(c => houseColor(c.title)));
+  return base.filter(Boolean).slice(0, 10);
+}
+function applyConfetti(){
+  const cv = $('confetti'); if(!cv) return;
+  if(!CONFETTI_ON){
+    cv.classList.remove('is-on');
+    if(CONF_RAF) cancelAnimationFrame(CONF_RAF);
+    CONF_RAF = null; CONF_P = [];
+    return;
+  }
+  if(CONF_RAF) return;
+  cv.classList.add('is-on');
+  const cols = confettiColors();
+  const ctx = cv.getContext('2d');
+  const fit = () => { const r = cv.getBoundingClientRect();
+    cv.width = Math.max(1, r.width); cv.height = Math.max(1, r.height); };
+  fit();
+  const spawn = () => ({
+    x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .4,
+    w: 6 + Math.random() * 7, h: 9 + Math.random() * 10,
+    vy: 1.6 + Math.random() * 2.6, vx: -.9 + Math.random() * 1.8,
+    rot: Math.random() * Math.PI, vr: -.09 + Math.random() * .18,
+    c: cols[(Math.random() * cols.length) | 0]
+  });
+  CONF_P = Array.from({length: 150}, () => { const q = spawn(); q.y = Math.random() * cv.height; return q; });
+  CONF_LAST = performance.now();
+  (function frame(t){
+    if(!CONFETTI_ON){ CONF_RAF = null; return; }
+    const k = Math.min(3, (t - CONF_LAST) / 16.7); CONF_LAST = t;
+    if(cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) fit();
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    CONF_P.forEach((q, i) => {
+      q.y += q.vy * k; q.x += q.vx * k; q.rot += q.vr * k;
+      if(q.y > cv.height + 24) CONF_P[i] = spawn();
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+      ctx.fillStyle = q.c; ctx.globalAlpha = .9;
+      ctx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h * (.5 + Math.abs(Math.cos(q.rot)) * .5));
+      ctx.restore();
+    });
+    CONF_RAF = requestAnimationFrame(frame);
+  })(CONF_LAST);
+}
+
+/* ---- בתים: צבע ותמונת כותרת ---- */
+function shrinkImage(file, cb){
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = ()=>{
+    const maxW = 420, k = Math.min(1, maxW / img.width);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    let out = cv.toDataURL('image/png');
+    if(out.length > 120000) out = cv.toDataURL('image/jpeg', .8);
+    cb(out);
+  };
+  img.onerror = ()=>{ URL.revokeObjectURL(url); alert('לא הצלחתי לפתוח את התמונה'); };
+  img.src = url;
+}
+
+function renderHouses(){
+  const box = $('housesBox');
+  box.innerHTML = data.map((c,i)=>{
+    const col = houseColor(c.title), im = houseImage(c.title);
+    const off = !!(CFG.houseHidden || {})[c.title];
+    return `<div class="house-row${off?' is-off':''}">
+      <div class="sw hs${off?'':' is-on'}" role="switch" data-t="${esc(c.title)}"
+           title="${off?'הבית מוסתר מהמסך':'הבית מוצג במסך'}"></div>
+      <input type="color" value="${col}" data-t="${esc(c.title)}" class="hc">
+      <span title="${esc(c.title)}">${esc(c.title)}</span>
+      ${im ? `<img src="${im}" alt="">` : '<span></span>'}
+      <span style="display:flex;gap:4px">
+        <button class="mini hi" data-t="${esc(c.title)}">${im ? 'החלף' : 'תמונה'}</button>
+        ${im ? `<button class="mini hd" data-t="${esc(c.title)}"
+                 style="background:rgba(255,120,120,.14);border-color:rgba(255,120,120,.35);color:#FF9A9A"
+                 title="מחיקת התמונה">מחק</button>` : ''}
+      </span>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('.hc').forEach(el=> el.addEventListener('input', ()=>{
+    CFG.houseColors[el.dataset.t] = el.value; commit();
+  }));
+  box.querySelectorAll('.hs').forEach(el=> el.addEventListener('click', ()=>{
+    CFG.houseHidden = CFG.houseHidden || {};
+    if(CFG.houseHidden[el.dataset.t]) delete CFG.houseHidden[el.dataset.t];
+    else CFG.houseHidden[el.dataset.t] = true;
+    commit();
+  }));
+  box.querySelectorAll('.hd').forEach(el=> el.addEventListener('click', ()=>{
+    delete CFG.houseImages[el.dataset.t]; commit();
+  }));
+  box.querySelectorAll('.hi').forEach(el=> el.addEventListener('click', ()=>{
+    const inp = document.createElement('input');
+    inp.type='file'; inp.accept='image/*';
+    inp.onchange = ()=>{ if(inp.files[0]) shrinkImage(inp.files[0], d=>{
+      CFG.houseImages[el.dataset.t] = d;
+      try { saveCfg(); } catch(e){ alert('התמונות גדולות מדי לשמירה בדפדפן'); }
+      commit();
+    }); };
+    inp.click();
+  }));
+}
+$('housesReset').addEventListener('click', ()=>{
+  CFG.houseColors = {}; CFG.houseImages = {}; commit();
+});
+
+$('cpBtn').addEventListener('click', ()=> $('cp').classList.toggle('is-open'));
+$('cpX').addEventListener('click',   ()=> $('cp').classList.remove('is-open'));
+$('cpCopy').addEventListener('click', function(){
+  const txt = JSON.stringify(CFG, null, 2);
+  const done = ()=>{ this.textContent='הועתק'; setTimeout(()=>this.textContent='העתק הגדרות',1600); };
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done); else done();
+});
+$('cpReset').addEventListener('click', ()=>{ CFG = Object.assign({}, DEFAULTS); commit(); });
+$('cpAdmin').addEventListener('click', ()=> window.open($('cpAdminUrl').textContent, '_blank'));
+$('cpAdminCopy').addEventListener('click', function(){
+  const done = ()=>{ this.textContent = 'הועתק'; setTimeout(()=> this.textContent = 'העתק קישור', 1500); };
+  const u = $('cpAdminUrl').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(done, ()=> prompt('העתק את הקישור', u));
+});
+$('spotTest').addEventListener('click', ()=>{ if(isAdminView()){ if(CTL) CTL.postMessage('spot'); } else spotDemo(); });
+$('swConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
+
+let rzT;
+window.addEventListener('resize', ()=>{
+  clearTimeout(rzT);
+  applyFit();
+  rzT = setTimeout(()=>{ AUTO_ROWS = null; fitTries = 0; index = 0; render(); restart(); syncPanel(); }, 220);
+});
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>setupMarquees());
+
+window.BHG = {
+  setData : setLive,
+  refresh : pullLive,
+  getConfig: () => JSON.parse(JSON.stringify(CFG)),
+  setConfig: patch => { Object.assign(CFG, patch||{}); commit(); }
+};
+if(window.BHG_DATA) setLive(window.BHG_DATA);
+let PROBE_SIG = null, LAST_FULL = 0, TICKING = false;
+let DATA_STOPPED = false;
+function dataStop(){ DATA_STOPPED = true; }
+async function dataTick(){
+  if(DATA_STOPPED) return;                 /* מכשיר שנחסם לא פונה ל-API כלל */
+  if(TICKING || typeof window.BHG_FETCH !== 'function') return;
+  /* לשונית מוסתרת לא מושכת נתונים. מאות טלפונים בכיס הם רעש מיותר על
+     ה-API, והמסך ממילא נקרא מחדש ברגע שחוזרים אליו. */
+  if(document.hidden && isAudience()) return;
+  TICKING = true;
+  const slow = isAudience();
+  try {
+    let due = Date.now() - LAST_FULL > (slow ? FULL_SLOW : FULL_FAST);
+    if(typeof window.BHG_PROBE === 'function' && LAST_FULL){
+      let sig = null;
+      try { sig = await window.BHG_PROBE(); } catch(e){ sig = null; }
+      if(sig && sig !== PROBE_SIG){
+        PROBE_SIG = sig; due = true;
+        /* פיזור: כשמאות טלפונים מזהים את אותו שינוי, הם לא מושכים ביחד.
+           בלי זה 500 מכשירים מושכים 245KB כל אחד באותה שנייה. */
+        if(slow) await new Promise(r => setTimeout(r, Math.random() * 15000));
+      }
+    }
+    if(due){
+      const before = FAILS;
+      await pullLive();
+      LAST_FULL = Date.now();
+      /* נסיגה מדורגת: אם השרת נופל, לא מתנפלים עליו */
+      if(FAILS > before) LAST_FULL += Math.min(FAILS, 6) * 15000;
+      if(typeof window.BHG_PROBE === 'function' && !PROBE_SIG){
+        try { PROBE_SIG = await window.BHG_PROBE(); } catch(e){}
+      }
+    } else updateFreshness();
+  } finally { TICKING = false; }
+}
+if(typeof window.BHG_FETCH === 'function'){
+  dataTick();
+  setInterval(dataTick, isAudience() ? PROBE_SLOW : PROBE_FAST);
+  document.addEventListener('visibilitychange', ()=> { if(!document.hidden) dataTick(); });
+}
+
+/* מעבר בין המסכים דרך ה-hash בלבד לא מרענן את הדף, וממשק הניהול נבנה
+   רק בטעינה. לכן שינוי hash טוען מחדש. */
+addEventListener('hashchange', ()=> location.reload());
+
+/* ===================== אתחול מוגן =====================
+   מסך שרץ שעה באולם מול 500 איש לא יכול ליפול בגלל שלב אחד שנכשל.
+   כל שלב רץ בנפרד: אם אחד נופל, הוא מדווח לקונסול והשאר ממשיכים.
+   זה בדיוק מה שהפיל את הגרסה הקודמת, שבה שגיאה אחת עצרה את כל מה
+   שבא אחריה, כולל טעינת האישורים והלוגו. */
+const BOOT = [];
+function step(name, fn){
+  try { fn(); BOOT.push(name); }
+  catch(e){ BOOT.push('✗ ' + name); console.error('[BHG] שלב אתחול נכשל: ' + name, e);
+            try { blog('אתחול', 'שלב נכשל: ' + name + ' · ' + (e && e.message)); } catch(x){} }
+}
+step('logo',    ()=> { $('charidyImg').src = CHARIDY_LOGO; });
+step('presets', renderPresets);
+step('config',  applyCfg);
+step('store',   ()=> { const r = initStore(); if(r && r.catch) r.catch(e => console.error('[BHG] אחסון', e)); });
+step('admin',   ()=> { if(isAdminView()) initAdmin(); });
+step('render',  ()=> { render(); restart(); syncPanel(); });
+step('seat',    ()=> { claimSeat().then(okSeat => { if(!okSeat && typeof dataStop === 'function') dataStop(); }); });
+window.BHG_BOOT = BOOT;
+setTimeout(()=> blog('עלייה', 'אתחול: ' + BOOT.join(',') + ' · מצב ' + CFG.mode +
+  ' · מסך ' + innerWidth + 'x' + innerHeight + ' · אחסון ' + STORE.kind), 1500);
+
+/* ===================== תקרת מכשירים =====================
+   מגן גם על השרת וגם על ה-API של צ'רידי. נספרים רק מכשירים מהקהל:
+   מסך ההקרנה וממשק הניהול אף פעם לא נחסמים. המזהה נשמר במכשיר, ולכן
+   אותו אדם שרענן עשר פעמים תופס מקום אחד. */
+function deviceId(){
+  try {
+    let d = localStorage.getItem('bhg.device');
+    if(!d){ d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+            localStorage.setItem('bhg.device', d); }
+    return d;
+  } catch(e){ return 'd' + Math.random().toString(36).slice(2,10); }
+}
+async function claimSeat(){
+  if(isAdminView() || !isAudience()) return true;     /* מפעילים לא נספרים */
+  const url = storeUrl(); if(!url) return true;
+  try {
+    const r = await fetch(url + '?join=' + encodeURIComponent(deviceId()), {cache:'no-store'});
+    const j = await r.json();
+    if(j && j.full){
+      document.body.classList.add('is-full');
+      blog('תקרה', 'מכשיר נחסם, ' + j.n + ' מתוך ' + j.limit);
+      return false;
+    }
+  } catch(e){}      /* שרת שלא עונה לא חוסם אף אחד */
+  return true;
+}
+
+/* ===================== יומן תקלות =====================
+   מסך ההפעלה שולח לשרת תמצית של מה שקרה אצלו, כדי שאפשר יהיה לאבחן
+   תקלה אחרי האירוע בלי לשבת ליד המכשיר. טלפונים מהקהל לא מדווחים, כדי
+   לא לבזבז את מכסת הכתיבה. הדיווח נאגר ונשלח אחת לחצי דקה. */
+let LOGQ = [], LOG_SENT = 0;
+function blog(kind, msg){
+  const line = { t: new Date().toISOString().replace('T',' ').slice(0,19),
+                 v: isAdminView() ? 'ניהול' : 'תצוגה',
+                 k: String(kind).slice(0,16), m: String(msg).slice(0,300) };
+  console.info('[BHG]', line.k, line.m);
+  /* ממשק הניהול מדווח תמיד, גם כשהוא פתוח בטלפון, כי שם מתקבלות
+     ההחלטות. רק מכשיר של צופה מהקהל לא מדווח, כדי לא לבזבז מכסה. */
+  if(!isAdminView() && typeof isAudience === 'function' && isAudience()) return;
+  LOGQ.push(line);
+  if(LOGQ.length > 60) LOGQ = LOGQ.slice(-60);
+}
+async function flushLogs(){
+  if(!LOGQ.length || LOG_SENT > 300) return;
+  const url = storeUrl(); if(!url) return;
+  const batch = LOGQ.splice(0, 20);
+  try {
+    await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+                      body: JSON.stringify({log: batch})});
+    LOG_SENT++;
+  } catch(e){ LOGQ = batch.concat(LOGQ).slice(-60); }
+}
+setInterval(flushLogs, 30000);
+addEventListener('pagehide', ()=> { try { flushLogs(); } catch(e){} });
+window.BHG_LOGS = async function(){
+  const url = storeUrl(); if(!url) return 'אין שרת';
+  const r = await fetch(url + '?logs=1', {cache:'no-store'});
+  const rows = await r.json();
+  console.table(rows); return rows;
+};
+
+/* שגיאה בזמן ריצה מדווחת ולא מפילה את התצוגה */
+addEventListener('error', e => { console.error('[BHG] שגיאת ריצה', e.message); blog('שגיאה', e.message); });
+addEventListener('unhandledrejection', e => { console.error('[BHG] כשל אסינכרוני', e.reason); blog('כשל', e.reason); });
+
+/* שומר: אם סבב נתונים נתקע באמצע, הדגל משוחרר והסבב הבא יוצא לדרך.
+   בלי זה תקלת רשת אחת הייתה עלולה להקפיא את העדכונים עד רענון ידני. */
+let WATCH_AT = 0;
+setInterval(()=>{
+  if(!TICKING){ WATCH_AT = 0; return; }
+  if(!WATCH_AT) WATCH_AT = Date.now();
+  else if(Date.now() - WATCH_AT > 60000){
+    console.warn('[BHG] סבב נתונים נתקע מעל דקה. משחרר וממשיך.');
+    TICKING = false; WATCH_AT = 0;
+  }
+}, 15000);
+
+/* בדיקה עצמית: מדווחת בקונסול אם חלק מהמסך לא נבנה כמו שצריך */
+window.BHG_SELFCHECK = function(){
+  const need = ['picker','confetti','spot','track','grandTotal','charidyImg','adm','cp'];
+  const miss = need.filter(id => !document.getElementById(id));
+  const fns  = ['render','pullLive','dataTick','setConfetti','addOffline','applyConfetti']
+                 .filter(f => typeof window[f] !== 'function' && typeof eval('typeof ' + f) !== 'function');
+  const ok = !miss.length && !BOOT.some(b => b.startsWith('✗'));
+  console[ok ? 'info' : 'error']('[BHG] בדיקה עצמית', {ok, boot: BOOT, missingElements: miss, missingFns: fns});
+  return {ok, boot: BOOT, missingElements: miss};
+};
+</script>
+</body>
+</html>
