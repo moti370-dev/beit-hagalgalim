@@ -416,6 +416,13 @@ body{
 @keyframes spotIn{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
 @keyframes spotOut{to{opacity:0;transform:scale(1.06)}}
 @keyframes spotShine{to{left:120%}}
+/* קונפטי: שכבה מעל הבמה, רצה עד שעוצרים. 150 חלקיקים מספיקים לתחושה
+   מלאה ולא מעמיסים על מחשב שמריץ גם את התצוגה וגם שיתוף מסך בזום. */
+.confetti{position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none}
+.confetti.is-on{display:block}
+.conf-tag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:46;display:none;
+  padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;
+  background:rgba(var(--acc-rgb),.2);border:1px solid rgba(var(--acc-rgb),.45);color:var(--gold-lite)}
 .house-row.is-off{opacity:.5}
 .house-row .sw{flex:none}
 .cp-link{display:block;margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11px;direction:ltr;text-align:left;
@@ -491,6 +498,34 @@ body.is-admin .adm{display:block}
   font-size:13px;font-weight:700;background:rgba(var(--acc-rgb),.14);
   border:1px solid rgba(var(--acc-rgb),.32);color:var(--gold-lite)}
 .adm-tools button.on{background:var(--gold);color:var(--on-acc);border-color:var(--gold)}
+.adm-tools select{padding:9px 10px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;
+  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.16);color:var(--txt)}
+/* רצועת הבתים: מראה בבירור מי מוצג על המסך הגדול ומאפשרת לכבות בלחיצה */
+.adm-houses{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.adm-hchip{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-size:12px;font-weight:700;color:var(--txt);
+  background:rgba(var(--house-rgb),.18);border:1px solid var(--house)}
+.adm-hchip.is-off{background:rgba(var(--txt-rgb),.05);border-color:rgba(var(--txt-rgb),.18);
+  color:var(--txt-faint);text-decoration:line-through}
+.adm-hchip .d{width:9px;height:9px;border-radius:50%;background:var(--house);flex:none}
+.adm-hchip.is-off .d{background:rgba(var(--txt-rgb),.25)}
+.adm-hchip u{text-decoration:none;font-size:11px;opacity:.75}
+/* הזנת יעד אופליין */
+.adm-off{margin-top:10px;padding:10px;border-radius:12px;
+  background:rgba(var(--acc-rgb),.07);border:1px solid rgba(var(--acc-rgb),.22)}
+.adm-off h5{margin:0 0 8px;font-size:12px;font-weight:800;color:var(--gold-lite)}
+.adm-off .f{display:flex;gap:6px;flex-wrap:wrap}
+.adm-off input,.adm-off select{padding:9px 10px;border-radius:9px;font-family:inherit;font-size:13px;
+  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.16);color:var(--txt)}
+.adm-off .n{flex:2 1 150px;min-width:120px}.adm-off .h{flex:2 1 150px}.adm-off .g{flex:1 1 90px;min-width:84px}
+.adm-off button{padding:9px 16px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:13px;
+  font-weight:800;background:var(--gold);border:1px solid var(--gold);color:var(--on-acc)}
+.adm-off p{margin:7px 0 0;font-size:11px;color:var(--txt-faint)}
+.adm-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-inline-start:6px;
+  background:rgba(var(--acc-rgb),.2);color:var(--gold-lite)}
+.adm-del{padding:5px 9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
+  background:rgba(255,120,120,.14);border:1px solid rgba(255,120,120,.35);color:#FF9A9A}
+#admConf.on{background:#FF4D6D;border-color:#FF4D6D;color:#fff}
 .adm-body{padding:12px 14px;max-width:820px;margin-inline:auto}
 .adm-house{margin-bottom:16px;border-radius:14px;overflow:hidden;
   border:1px solid rgba(var(--house-rgb,255,255,255),.26);
@@ -581,6 +616,7 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="viewport" id="viewport"><div class="track" id="track"></div></div>
   </main>
 
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
   <div class="spot" id="spot" aria-live="polite"></div>
   <nav class="pager" id="pager" aria-label="דפדוף בין התצוגות">
     <button class="pager-btn" id="next" aria-label="הבא">‹</button>
@@ -608,8 +644,27 @@ body.is-fit{background:#000;overflow:hidden}
     </div>
     <div class="adm-tools">
       <input type="search" id="admQ" placeholder="חיפוש שם או בית">
+      <select id="admSort" aria-label="מיון הרשימה">
+        <option value="new">החדשים ראשונים</option>
+        <option value="old">הוותיקים ראשונים</option>
+        <option value="abc">לפי א־ב</option>
+        <option value="high">סכום גבוה לנמוך</option>
+        <option value="low">סכום נמוך לגבוה</option>
+      </select>
       <button id="admFilter">רק ממתינים</button>
+      <button id="admConf">&#127881; קונפטי</button>
       <button id="admReload">רענון</button>
+    </div>
+    <div class="adm-houses" id="admHouses"></div>
+    <div class="adm-off">
+      <h5>הוספת יעד אופליין, למי שהתחייב באולם ולא נרשם באתר</h5>
+      <div class="f">
+        <input class="n" id="offName" placeholder="שם השגריר">
+        <select class="h" id="offHouse" aria-label="בית"></select>
+        <input class="g" id="offGoal" type="number" min="1" step="100" placeholder="סכום ₪">
+        <button id="offAdd">הוסף ופרסם</button>
+      </div>
+      <p>היעד נכנס מיד למסך ונספר בסכומים. אפשר להסיר אותו מהרשימה למטה.</p>
     </div>
   </div>
   <div class="adm-body" id="admBody"></div>
@@ -697,6 +752,12 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="cp-row"><span>משך המופע</span>
       <input type="range" id="rSpot" min="1" max="15" step="1"><span class="cp-val" id="vSpot"></span></div>
     <div class="cp-actions" style="margin-top:8px"><button id="spotTest">הצג דוגמה</button></div>
+  </div>
+
+  <div class="cp-grp">
+    <h4>קונפטי</h4>
+    <div class="cp-row"><span>חגיגה על המסך<br><small style="color:rgba(var(--txt-rgb),.4)">רץ עד שעוצרים</small></span>
+      <div class="sw" id="swConf" role="switch"></div></div>
   </div>
 
   <div class="cp-grp">
@@ -847,6 +908,29 @@ const BHG_EXCLUDE_SLUGS = ['beithagalgalim1'];   // הנהלה - בית הגלג
  *    הגילוי דינמי בכוונה: ברגע שבית חדש ייקשר לגיבינג-דיי הוא יופיע לבד,
  *    בלי לגעת בקוד.
  * ------------------------------------------------------------------------- */
+/* גילוי שינוי זול. כל קריאה כזאת מחזירה כ-0.9KB, והכותרות x-total-teams
+   ו-x-campaign-total-goal מספרות כמה צוותים יש בבית ומה סך היעדים שלו.
+   די בהן כדי לדעת אם נרשם שגריר חדש או אם מישהו שינה יעד, בלי למשוך
+   את כל 400 הצוותים. המשיכה המלאה רצה רק כששינוי כזה נתפס. */
+let BHG_HOUSES_CACHE = null, BHG_HOUSES_AT = 0;
+async function bhgHousesCached(){
+  if(BHG_HOUSES_CACHE && Date.now() - BHG_HOUSES_AT < 300000) return BHG_HOUSES_CACHE;
+  BHG_HOUSES_CACHE = await bhgFetchHouses();
+  BHG_HOUSES_AT = Date.now();
+  return BHG_HOUSES_CACHE;
+}
+window.BHG_PROBE = async function(){
+  const houses = await bhgHousesCached();
+  const sigs = await Promise.all(houses.map(async h => {
+    try {
+      const r = await fetch(`${BHG_API}/campaign/${h.id}/teams?limit=1`, {cache:'no-store'});
+      return h.id + ':' + (r.headers.get('x-total-teams') || '?') +
+                    ':' + (r.headers.get('x-campaign-total-goal') || '?');
+    } catch(e){ return h.id + ':err'; }
+  }));
+  return houses.length + '#' + sigs.join('|');
+};
+
 async function bhgFetchHouses() {
   const rows = [];
   for (let page = 1; page <= 10; page++) {
@@ -909,6 +993,8 @@ async function bhgFetchActivity(campaignId) {
   const latest = new Map();        // team_id -> created_at בשניות
   let newest = 0;
   for (let offset = 0; offset < 2000; offset += 200) {
+    /* עמוד אחד בלבד. התרומות האחרונות הן כל מה שצריך כדי לדעת מי זז עכשיו,
+       ומשיכת כל ההיסטוריה בכל סבב היא עומס מיותר על השרת ועל הרשת. */
     const url = `${BHG_API}/campaign/${campaignId}/donations?limit=200&offset=${offset}`;
     const res = await fetch(url);
     if (!res.ok) break;                          // תרומות הן תוספת, לא חוסם
@@ -959,7 +1045,7 @@ function bhgSaveSeen(seen) {
 window.BHG_LAST_UPDATE = 0;
 
 window.BHG_FETCH = async function () {
-  const houses   = await bhgFetchHouses();
+  const houses   = await bhgHousesCached();
   const seen     = bhgLoadSeen();
   const nowSec   = Math.floor(Date.now() / 1000);
   const isFirst  = !seen.baseline;      // הטעינה הראשונה על המכשיר הזה
@@ -1213,6 +1299,12 @@ function listCols(){ return CFG.listCols; }
    כל השאר, כולל חלוקה לעמודים, מונים, סף ומיון, מתעדכן לבד.
    ============================================================ */
 const REFRESH_MS = 15000;
+/* קצב הריענון. מסך התצוגה והניהול בודקים כל 5 שניות עם בקשה זעירה ומושכים
+   הכול רק כשמשהו השתנה. טלפון מהקהל בודק לאט יותר ומפזר את המשיכה, כדי
+   ש-500 מכשירים לא יירטו על ה-API באותה שנייה. ה-API עצמו ממטמן 10 שניות,
+   ולכן בדיקה תכופה מזו לא תחזיר מידע חדש יותר. */
+const PROBE_FAST = 5000, PROBE_SLOW = 20000;
+const FULL_FAST  = 90000, FULL_SLOW  = 240000;
 let LIVE = LIVE_DATA;
 
 function validatePayload(payload){
@@ -1281,11 +1373,31 @@ async function pullLive(){
   updateFreshness();
 }
 
+/* מוצהרים כאן, לפני currentData(), כי התצוגה בונה את הנתונים הראשונים
+   עוד לפני שהאחסון המשותף נטען. */
+let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false;
+
 let demoCache = null;
+/* יעדי אופליין נכנסים לתוך הבית שנבחר להם ומתנהגים מכאן והלאה כמו כל
+   שגריר אחר: נספרים, ממוינים, מקבלים מופע פרסום. בית שלא קיים ברשימה
+   החיה נפתח ככרטיס משלו. */
+function withOffline(list){
+  if(!OFFLINE.length) return list;
+  const out = list.map(c => Object.assign({}, c, {ambassadors: c.ambassadors.slice()}));
+  const by  = new Map(out.map(c => [c.title, c]));
+  OFFLINE.forEach(o => {
+    let c = by.get(o.house);
+    if(!c){ c = {id:'off_h_'+o.house, title:o.house, url:'', image:null, ambassadors:[]};
+            out.push(c); by.set(o.house, c); }
+    c.ambassadors.push({id:o.id, name:o.name, goal:Number(o.goal)||0,
+                        createdAt:o.createdAt, offline:true});
+  });
+  return out;
+}
 function currentData(){
-  if(!CFG.demo) return LIVE;
+  if(!CFG.demo) return withOffline(LIVE);
   if(!demoCache) demoCache = demoData();
-  return demoCache;
+  return withOffline(demoCache);
 }
 
 let data = currentData(), slides = [], index = 0, timer = null;
@@ -1307,7 +1419,9 @@ function totals(list){
 /* סדר LIFO. ה-API של Charidy לא מחזיר חותמת זמן על team, ולכן כשאין createdAt
    נופלים חזרה למזהה המספרי, שהוא רץ עולה ומשמש קירוב מצוין ל"מי נרשם אחרון".
    בתוך מערך נתונים אחד או שלכולם יש createdAt או שלאף אחד אין, אז ההשוואה עקבית. */
-const idNum = a => Number(String(a.id ?? '').replace(/\D/g,'')) || 0;
+/* ליעד אופליין אין id מספרי מצ'רידי, אבל יש לו createdAt אמיתי, ולכן
+   הוא ממילא ממוין לפי הזמן ולא לפי הענף הזה. */
+const idNum = a => a.offline ? 1e15 : (Number(String(a.id ?? '').replace(/\D/g,'')) || 0);
 const ord   = a => a.createdAt ? new Date(a.createdAt).getTime() : 0;
 /* השוואה דו-שלבית: קודם זמן, ואם אין או שהוא זהה, id. בלי זה מאות
    שגרירים עם אותה חותמת זמן נופלים חזרה לסדר השרת, שהוא אלפביתי. */
@@ -1635,12 +1749,12 @@ function storeRemote(url){
     async load(){
       const r = await fetch(url, {cache:'no-store'});
       if(!r.ok) throw new Error('HTTP '+r.status);
-      return new Set(((await r.json()).approved||[]).map(String));
+      return unpackState(await r.json());
     },
-    async save(ids){
+    async save(st){
       const r = await fetch(url, {method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({approved:[...ids].map(String)})});
+        body: JSON.stringify(packState(st))});
       if(!r.ok) throw new Error('HTTP '+r.status);
     },
     subscribe(cb){
@@ -1653,31 +1767,45 @@ function storeRemote(url){
 
 function storeClaudeDb(db){
   const ref = db.doc('bhg/approved');
-  const pick = snap => {
-    const d = snap && snap.exists ? snap.data() : null;
-    return new Set(((d && d.approved) || []).map(String));
-  };
+  const pick = snap => unpackState(snap && snap.exists ? snap.data() : null);
   return {
     kind: 'משותף',
     async load(){ return pick(await ref.get()); },
-    async save(ids){ await ref.set({approved:[...ids].map(String), updatedAt: Date.now()}); },
+    async save(st){ await ref.set(packState(st)); },
     subscribe(cb){ ref.onSnapshot(snap => cb(pick(snap))); }
   };
 }
 
+/* המצב המשותף בין מסך הניהול למסך התצוגה: מי אושר לפרסום, יעדי אופליין
+   שהוזנו ידנית, והאם הקונפטי דולק. שלושת האחסונים מחזירים ומקבלים את אותו
+   מבנה, כך שמעבר לשרת אמיתי הוא החלפת מימוש אחד. */
+const emptyState = () => ({ approved:new Set(), offline:[], confetti:false });
+const packState  = st => ({ approved:[...st.approved].map(String),
+                            offline: st.offline || [], confetti: !!st.confetti,
+                            updatedAt: Date.now() });
+const unpackState = d => ({
+  approved: new Set(((d && d.approved) || []).map(String)),
+  offline:  Array.isArray(d && d.offline) ? d.offline : [],
+  confetti: !!(d && d.confetti)
+});
+
 function storeLocal(){
-  const KEY = 'bhg.approved.v1';
+  const KEY = 'bhg.state.v1', OLD = 'bhg.approved.v1';
   let ch = null;
   try { ch = new BroadcastChannel('bhg-approved'); } catch(e){}
   const read = () => {
-    try { return new Set((JSON.parse(localStorage.getItem(KEY))||[]).map(String)); }
-    catch(e){ return new Set(); }
+    try {
+      const raw = localStorage.getItem(KEY);
+      if(raw) return unpackState(JSON.parse(raw));
+      const old = JSON.parse(localStorage.getItem(OLD) || '[]');   // הגירה מהגרסה הקודמת
+      return unpackState({approved: old});
+    } catch(e){ return emptyState(); }
   };
   return {
     kind: 'מקומי',
     async load(){ return read(); },
-    async save(ids){
-      try { localStorage.setItem(KEY, JSON.stringify([...ids].map(String))); } catch(e){}
+    async save(st){
+      try { localStorage.setItem(KEY, JSON.stringify(packState(st))); } catch(e){}
       if(ch) ch.postMessage('x');
     },
     subscribe(cb){
@@ -1688,42 +1816,73 @@ function storeLocal(){
 }
 
 let STORE = storeLocal();
-let APPROVED = new Set();
+function applyState(st){
+  APPROVED = st.approved;
+  OFFLINE  = st.offline || [];
+  CONFETTI_ON = !!st.confetti;
+}
+const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFETTI_ON});
+async function saveState(){
+  try { await STORE.save(currentState()); }
+  catch(e){ alert('השמירה נכשלה. בדוק חיבור.'); }
+}
 
 async function initStore(){
   if(BHG_STORE_URL){
     const s = storeRemote(BHG_STORE_URL);
-    try { APPROVED = await s.load(); STORE = s; }
-    catch(e){ console.warn('[BHG] השרת לא זמין, אחסון מקומי', e); APPROVED = await STORE.load(); }
+    try { applyState(await s.load()); STORE = s; }
+    catch(e){ console.warn('[BHG] השרת לא זמין, אחסון מקומי', e); applyState(await STORE.load()); }
   } else {
     let done = false;
     try {
       const db = window.claude && await window.claude.use('db');
-      if(db){ const s = storeClaudeDb(db); APPROVED = await s.load(); STORE = s; done = true; }
+      if(db){ const s = storeClaudeDb(db); applyState(await s.load()); STORE = s; done = true; }
     } catch(e){}
-    if(!done) APPROVED = await STORE.load();
+    if(!done) applyState(await STORE.load());
   }
-  STORE.subscribe(set => { APPROVED = set; onApprovalChange(); });
+  STORE.subscribe(st => { applyState(st); onApprovalChange(); });
   STORE_READY = true;
   onApprovalChange();
 }
 
 function onApprovalChange(){
   const tag = $('admStore'); if(tag) tag.textContent = STORE.kind;
+  data = currentData();
   if(isAdminView()) renderAdmin();
-  else { index = 0; render(); restart(); spotScan(true); }
+  else { index = 0; render(); restart(); spotScan(true); applyConfetti(); }
 }
 
 async function setApproved(id, on){
   id = String(id);
   if(on) APPROVED.add(id); else APPROVED.delete(id);
-  renderAdmin();
-  try { await STORE.save(APPROVED); } catch(e){ alert('השמירה נכשלה. בדוק חיבור.'); }
+  renderAdmin(); await saveState();
 }
 async function setApprovedMany(ids, on){
   ids.forEach(i => on ? APPROVED.add(String(i)) : APPROVED.delete(String(i)));
-  renderAdmin();
-  try { await STORE.save(APPROVED); } catch(e){ alert('השמירה נכשלה. בדוק חיבור.'); }
+  renderAdmin(); await saveState();
+}
+
+/* ---- יעד אופליין: מישהו שהתחייב באולם ולא נרשם באתר ---- */
+async function addOffline(name, house, goal){
+  const o = { id:'off_' + Date.now().toString(36), name, house, goal,
+              createdAt: new Date().toISOString() };
+  OFFLINE = OFFLINE.concat([o]);
+  APPROVED.add(o.id);          /* הוזן ידנית, ולכן מפורסם מיד */
+  data = currentData();
+  renderAdmin(); await saveState();
+  return o;
+}
+async function removeOffline(id){
+  OFFLINE = OFFLINE.filter(o => o.id !== String(id));
+  APPROVED.delete(String(id));
+  data = currentData();
+  renderAdmin(); await saveState();
+}
+async function setConfetti(on){
+  CONFETTI_ON = !!on;
+  if(!isAdminView()) applyConfetti();
+  renderAdmin(); await saveState();
+  if(CTL) try { CTL.postMessage(CONFETTI_ON ? 'confetti-on' : 'confetti-off'); } catch(e){}
 }
 
 /* מי מותר להציג על המסך */
@@ -1732,9 +1891,47 @@ const isPublished = a => !CFG.approval || APPROVED.has(String(a.id));
 /* ============================ ממשק הניהול ============================ */
 let ADM_ONLY_WAIT = false;
 
+let ADM_SORT = 'new';
+const ADM_CMP = {
+  new : cmpNew,
+  old : cmpOld,
+  abc : (x,y) => String(x.name).localeCompare(String(y.name), 'he'),
+  high: (x,y) => (y.goal - x.goal) || cmpNew(x,y),
+  low : (x,y) => (x.goal - y.goal) || cmpNew(x,y)
+};
+
+/* רצועת הבתים בראש הניהול: מי מוצג כרגע על המסך הגדול ומי כבוי.
+   אותו מתג שבפאנל ההגדרות, רק נגיש מכאן בלי לפתוח אותו. */
+function renderAdminHouses(){
+  const box = $('admHouses'); if(!box) return;
+  const hidden = CFG.houseHidden || {};
+  box.innerHTML = data.map(c => {
+    const off = !!hidden[c.title];
+    const n = c.ambassadors.filter(a => a.goal > 0 && APPROVED.has(String(a.id))).length;
+    return '<button class="adm-hchip' + (off ? ' is-off' : '') + '" data-t="' + esc(c.title) + '"' +
+      ' style="' + houseVars(houseColor(c.title)) + '" title="' +
+      (off ? 'הבית מוסתר מהמסך. לחיצה תחזיר אותו' : 'הבית מוצג על המסך. לחיצה תסתיר אותו') + '">' +
+      '<span class="d"></span>' + esc(c.title) + '<u>' + (off ? 'מוסתר' : n + ' על המסך') + '</u></button>';
+  }).join('');
+  box.querySelectorAll('.adm-hchip').forEach(el => el.addEventListener('click', () => {
+    CFG.houseHidden = CFG.houseHidden || {};
+    if(CFG.houseHidden[el.dataset.t]) delete CFG.houseHidden[el.dataset.t];
+    else CFG.houseHidden[el.dataset.t] = true;
+    saveCfg(); renderAdminHouses(); syncPanel();
+  }));
+  const sel = $('offHouse');
+  if(sel && sel.dataset.n !== String(data.length)){
+    sel.dataset.n = String(data.length);
+    sel.innerHTML = data.map(c => '<option>' + esc(c.title) + '</option>').join('');
+  }
+}
+
 function renderAdmin(){
   if(!isAdminView() || !$('admBody')) return;
   const q = ($('admQ').value || '').trim();
+  renderAdminHouses();
+  $('admConf').classList.toggle('on', CONFETTI_ON);
+  $('admConf').innerHTML = CONFETTI_ON ? '&#9632; עצור קונפטי' : '&#127881; קונפטי';
 
   let nWait = 0, nLive = 0, sum = 0;
   data.forEach(c => c.ambassadors.forEach(a => {
@@ -1752,7 +1949,7 @@ function renderAdmin(){
              .filter(a => a.goal > 0)
              .filter(a => !q || a.name.includes(q) || c.title.includes(q))
              .filter(a => !ADM_ONLY_WAIT || !APPROVED.has(String(a.id)))
-             .sort(cmpNew)
+             .sort(ADM_CMP[ADM_SORT] || cmpNew)
   })).filter(h => h.rows.length);
 
   const body = $('admBody');
@@ -1773,9 +1970,11 @@ function renderAdmin(){
         h.rows.map(a => {
           const on = APPROVED.has(String(a.id));
           return '<div class="adm-row' + (on?'':' is-wait') + '">' +
-            '<span class="adm-name"><b>' + esc(a.name) + '</b><i>' +
+            '<span class="adm-name"><b>' + esc(a.name) +
+              (a.offline ? '<span class="adm-tag">אופליין</span>' : '') + '</b><i>' +
             (on ? 'מפורסם' : 'ממתין לאישור') + '</i></span>' +
-            '<span class="adm-goal">' + nf.format(a.goal) + ' ₪</span>' +
+            '<span class="adm-goal">' + nf.format(a.goal) + ' ₪' +
+              (a.offline ? ' <button class="adm-del" data-del="' + a.id + '">הסר</button>' : '') + '</span>' +
             '<span class="adm-sw' + (on?' on':'') + '" data-id="' + a.id + '" role="switch"></span>' +
           '</div>';
         }).join('') + '</section>';
@@ -1785,6 +1984,9 @@ function renderAdmin(){
       setApproved(el.dataset.id, !APPROVED.has(String(el.dataset.id)))));
     body.querySelectorAll('.hAll').forEach(el => el.addEventListener('click', () =>
       setApprovedMany(el.dataset.ids.split(','), el.dataset.on === '1')));
+    body.querySelectorAll('.adm-del').forEach(el => el.addEventListener('click', () => {
+      if(confirm('להסיר את היעד הידני הזה?')) removeOffline(el.dataset.del);
+    }));
   }
 
   $('admNote').innerHTML = 'אחסון: <span class="adm-store">' + STORE.kind + '</span> · ' +
@@ -1802,6 +2004,19 @@ function initAdmin(){
   });
   $('admCfg').addEventListener('click', ()=>{ syncPanel(); $('cp').classList.toggle('is-open'); });
   $('admQ').addEventListener('input', renderAdmin);
+  $('admSort').addEventListener('change', function(){ ADM_SORT = this.value; renderAdmin(); });
+  $('admConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
+  $('offAdd').addEventListener('click', async ()=>{
+    const name = $('offName').value.trim();
+    const house = $('offHouse').value;
+    const goal = Math.round(Number($('offGoal').value) || 0);
+    if(!name)  return alert('צריך שם');
+    if(!house) return alert('צריך לבחור בית');
+    if(goal <= 0) return alert('צריך סכום גדול מאפס');
+    await addOffline(name, house, goal);
+    $('offName').value = ''; $('offGoal').value = ''; $('offName').focus();
+    if(CTL) try { CTL.postMessage('refresh'); } catch(e){}
+  });
   $('admFilter').addEventListener('click', function(){
     ADM_ONLY_WAIT = !ADM_ONLY_WAIT;
     this.classList.toggle('on', ADM_ONLY_WAIT);
@@ -2131,6 +2346,7 @@ function syncPanel(){
     ? AUTO_ROWS + ' בפועל' : CFG.listRows + ' שורות';
   $('rHold').value = CFG.holdSec;    $('vHold').textContent = CFG.holdSec+' שנ׳';
   $('rSpot').value = CFG.spotSec;    $('vSpot').textContent = CFG.spotSec+' שנ׳';
+  $('swConf').classList.toggle('is-on', CONFETTI_ON);
   { const adm = isAdminView(), u = adm ? displayUrl() : adminUrl(), lbl = adm ? 'פתח את מסך התצוגה' : 'פתח ממשק ניהול';
     $('cpAdminOpen').href = u; $('cpAdminUrl').textContent = u;
     $('cpAdminOpen').textContent = lbl; $('cpAdmin').textContent = lbl; }
@@ -2256,7 +2472,59 @@ if(!isAdminView()){
     AUTO_ROWS = null; fitTries = 0;
     data = currentData(); applyCfg(); index = 0; render(); restart(); spotScan(false);
   });
-  if(CTL) CTL.onmessage = e => { if(e.data === 'spot') spotDemo(); };
+  if(CTL) CTL.onmessage = e => {
+    if(e.data === 'spot') spotDemo();
+    if(e.data === 'confetti-on'){  CONFETTI_ON = true;  applyConfetti(); }
+    if(e.data === 'confetti-off'){ CONFETTI_ON = false; applyConfetti(); }
+    if(e.data === 'refresh'){ data = currentData(); index = 0; render(); restart(); spotScan(true); }
+  };
+}
+
+/* ======================= קונפטי ======================= */
+let CONF_RAF = null, CONF_P = [], CONF_LAST = 0;
+function confettiColors(){
+  const base = [CFG.acc, CFG.acc2, CFG.txt].concat(data.map(c => houseColor(c.title)));
+  return base.filter(Boolean).slice(0, 10);
+}
+function applyConfetti(){
+  const cv = $('confetti'); if(!cv) return;
+  if(!CONFETTI_ON){
+    cv.classList.remove('is-on');
+    if(CONF_RAF) cancelAnimationFrame(CONF_RAF);
+    CONF_RAF = null; CONF_P = [];
+    return;
+  }
+  if(CONF_RAF) return;
+  cv.classList.add('is-on');
+  const cols = confettiColors();
+  const ctx = cv.getContext('2d');
+  const fit = () => { const r = cv.getBoundingClientRect();
+    cv.width = Math.max(1, r.width); cv.height = Math.max(1, r.height); };
+  fit();
+  const spawn = () => ({
+    x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .4,
+    w: 6 + Math.random() * 7, h: 9 + Math.random() * 10,
+    vy: 1.6 + Math.random() * 2.6, vx: -.9 + Math.random() * 1.8,
+    rot: Math.random() * Math.PI, vr: -.09 + Math.random() * .18,
+    c: cols[(Math.random() * cols.length) | 0]
+  });
+  CONF_P = Array.from({length: 150}, () => { const q = spawn(); q.y = Math.random() * cv.height; return q; });
+  CONF_LAST = performance.now();
+  (function frame(t){
+    if(!CONFETTI_ON){ CONF_RAF = null; return; }
+    const k = Math.min(3, (t - CONF_LAST) / 16.7); CONF_LAST = t;
+    if(cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) fit();
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    CONF_P.forEach((q, i) => {
+      q.y += q.vy * k; q.x += q.vx * k; q.rot += q.vr * k;
+      if(q.y > cv.height + 24) CONF_P[i] = spawn();
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+      ctx.fillStyle = q.c; ctx.globalAlpha = .9;
+      ctx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h * (.5 + Math.abs(Math.cos(q.rot)) * .5));
+      ctx.restore();
+    });
+    CONF_RAF = requestAnimationFrame(frame);
+  })(CONF_LAST);
 }
 
 /* ---- בתים: צבע ותמונת כותרת ---- */
@@ -2339,6 +2607,7 @@ $('cpAdminCopy').addEventListener('click', function(){
   (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(done, ()=> prompt('העתק את הקישור', u));
 });
 $('spotTest').addEventListener('click', ()=>{ if(isAdminView()){ if(CTL) CTL.postMessage('spot'); } else spotDemo(); });
+$('swConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
 
 let rzT;
 window.addEventListener('resize', ()=>{
@@ -2355,7 +2624,33 @@ window.BHG = {
   setConfig: patch => { Object.assign(CFG, patch||{}); commit(); }
 };
 if(window.BHG_DATA) setLive(window.BHG_DATA);
-if(typeof window.BHG_FETCH === 'function'){ pullLive(); setInterval(pullLive, REFRESH_MS); }
+let PROBE_SIG = null, LAST_FULL = 0, TICKING = false;
+async function dataTick(){
+  if(TICKING || typeof window.BHG_FETCH !== 'function') return;
+  TICKING = true;
+  const slow = isStacked();
+  try {
+    let due = Date.now() - LAST_FULL > (slow ? FULL_SLOW : FULL_FAST);
+    if(typeof window.BHG_PROBE === 'function' && LAST_FULL){
+      let sig = null;
+      try { sig = await window.BHG_PROBE(); } catch(e){ sig = null; }
+      if(sig && sig !== PROBE_SIG){
+        PROBE_SIG = sig; due = true;
+        /* פיזור: כשמאות טלפונים מזהים את אותו שינוי, הם לא מושכים ביחד */
+        if(slow) await new Promise(r => setTimeout(r, Math.random() * 6000));
+      }
+    }
+    if(due){ await pullLive(); LAST_FULL = Date.now();
+      if(typeof window.BHG_PROBE === 'function' && !PROBE_SIG){
+        try { PROBE_SIG = await window.BHG_PROBE(); } catch(e){}
+      }
+    } else updateFreshness();
+  } finally { TICKING = false; }
+}
+if(typeof window.BHG_FETCH === 'function'){
+  dataTick();
+  setInterval(dataTick, isStacked() ? PROBE_SLOW : PROBE_FAST);
+}
 
 $('charidyImg').src = CHARIDY_LOGO;
 renderPresets();
