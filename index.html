@@ -1550,7 +1550,9 @@ function setLive(payload){
   LIVE = clean;
   LAST_OK = Date.now();
   if(!CFG.demo){
-    data = LIVE;
+    /* currentData ולא LIVE. LIVE הוא מה שהגיע מצ'רידי בלבד, ויעדי
+       האופליין נוספים עליו. השמה ישירה כאן מחקה אותם מהמסך בכל משיכה. */
+    data = currentData();
     if(isAdminView()) renderAdmin();
     else { render(); restart(); syncPanel(); spotScan(true); }
   }

@@ -1551,7 +1551,9 @@ function setLive(payload){
   LIVE = clean;
   LAST_OK = Date.now();
   if(!CFG.demo){
-    data = LIVE;
+    /* currentData ולא LIVE. LIVE הוא מה שהגיע מצ'רידי בלבד, ויעדי
+       האופליין נוספים עליו. השמה ישירה כאן מחקה אותם מהמסך בכל משיכה. */
+    data = currentData();
     if(isAdminView()) renderAdmin();
     else { render(); restart(); syncPanel(); spotScan(true); }
   }
@@ -1585,8 +1587,7 @@ async function pullLive(){
 /* מוצהרים כאן, לפני currentData(), כי התצוגה בונה את הנתונים הראשונים
    עוד לפני שהאחסון המשותף נטען. */
 let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false;
-/* בהדגמה הפרסום אוטומטי, כדי שמי שפותח את הקובץ יראה מסך מלא ופעיל.
-   באירוע אמיתי ברירת המחדל היא אישור ידני. */
+/* בהדגמה הפרסום אוטומטי, כדי שמי שפותח את הקובץ יראה מסך מלא ופעיל. */
 let MANUAL = false;
 
 let demoCache = null;
@@ -3183,10 +3184,7 @@ async function dataTick(){
     } else updateFreshness();
   } finally { TICKING = false; }
 }
-/* ===== גרסת הדגמה =====
-   מנותקת מהרשת בכוונה: אין קריאות ל-API של צ'רידי ואין שרת מצב. הכול רץ
-   על נתוני דוגמה מובנים, כדי שאפשר יהיה לפתוח את הקובץ בלחיצה כפולה
-   ולראות בדיוק מה המערכת עושה, בלי להתקין דבר ובלי להשפיע על אף אירוע. */
+/* גרסת הדגמה: מנותקת מהרשת בכוונה */
 window.BHG_FETCH = null;
 window.BHG_PROBE = null;
 if(typeof window.BHG_FETCH === 'function'){
