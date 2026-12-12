@@ -1054,7 +1054,10 @@ window.BHG_FETCH = async function () {
   const campaigns = await Promise.all(houses.map(async h => {
     let teams = [], act = { latest: new Map(), newest: 0 };
     try {
-      [teams, act] = await Promise.all([bhgFetchTeams(h.id), bhgFetchActivity(h.id)]);
+      /* מכשיר מהקהל מדלג על קריאת התרומות. היא משמשת רק לדיוק הסדר,
+         והסדר נשמר ממילא לפי מזהה הצוות. זה חוסך חצי מהבקשות בנייד. */
+      if (typeof isAudience === 'function' && isAudience()) teams = await bhgFetchTeams(h.id);
+      else [teams, act] = await Promise.all([bhgFetchTeams(h.id), bhgFetchActivity(h.id)]);
     } catch (e) {
       console.warn('[BHG] נפילה בטעינת בית', h.title, e);
     }
@@ -2649,7 +2652,7 @@ async function dataTick(){
 }
 if(typeof window.BHG_FETCH === 'function'){
   dataTick();
-  setInterval(dataTick, isStacked() ? PROBE_SLOW : PROBE_FAST);
+  setInterval(dataTick, isAudience() ? PROBE_SLOW : PROBE_FAST);
 }
 
 $('charidyImg').src = CHARIDY_LOGO;
