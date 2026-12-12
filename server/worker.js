@@ -32,6 +32,14 @@ export default {
     if (req.method === 'GET') {
       // בדיקת חיים, כדי לוודא מהדפדפן שהשרת ענה
       if (new URL(req.url).searchParams.has('ping')) return json({ ok: true });
+      // יומן התקלות של המסכים, לקריאה בדפדפן
+      if (new URL(req.url).searchParams.has('logs')) {
+        let lg = null;
+        try { lg = await env.BHG.get('logs'); } catch (e) {}
+        return new Response(lg || '[]', {
+          headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
       let raw = null;
       try { raw = await env.BHG.get('state'); } catch (e) { return json(EMPTY); }
       if (!raw) return json(EMPTY);
@@ -41,12 +49,32 @@ export default {
     }
 
     if (req.method === 'POST') {
+      let pre;
+      try { pre = await req.clone().json(); } catch (e) { pre = null; }
+
+      /* דיווח תקלות. בלי סיסמה בכוונה: מסך שנתקע חייב להצליח לדווח גם
+         כשהסיסמה פגה. מוגבל בגודל ובכמות כדי שלא יתפח. */
+      if (pre && Array.isArray(pre.log)) {
+        let cur = [];
+        try { cur = JSON.parse((await env.BHG.get('logs')) || '[]'); } catch (e) { cur = []; }
+        const add = pre.log.slice(0, 20).map(e => ({
+          t: String(e.t || '').slice(0, 24),
+          v: String(e.v || '').slice(0, 16),
+          k: String(e.k || '').slice(0, 16),
+          m: String(e.m || '').slice(0, 300)
+        }));
+        const next = cur.concat(add).slice(-200);
+        try { await env.BHG.put('logs', JSON.stringify(next)); }
+        catch (e) { return json({ error: 'log write failed' }, 500); }
+        return json({ ok: true, kept: next.length });
+      }
+
       const key = req.headers.get('X-BHG-Key') || '';
       if (!env.ADMIN_PASSWORD || key !== env.ADMIN_PASSWORD)
         return json({ error: 'unauthorized' }, 401);
 
-      let body;
-      try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+      const body = pre;
+      if (!body) return json({ error: 'bad json' }, 400);
 
       // תקרות, כדי ששגיאה בצד הלקוח לא תמלא את האחסון
       const state = {

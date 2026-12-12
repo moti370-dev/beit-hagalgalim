@@ -812,6 +812,8 @@ body.is-fit{background:#000;overflow:hidden}
     <h4>אישור פרסום</h4>
     <div class="cp-row"><span>אישור פרסום ידני<br><small style="color:rgba(var(--txt-rgb),.4)">רק מאושרים מופיעים</small></span>
       <div class="sw" id="swApproval" role="switch"></div></div>
+    <div class="cp-row"><span>ספירה מלאה בכותרת<br><small style="color:rgba(var(--txt-rgb),.4)">גם הסכום סופר את מי שטרם פורסם</small></span>
+      <div class="sw" id="swCountAll" role="switch"></div></div>
     <div class="cp-actions" style="margin-top:8px">
       <a id="cpAdminOpen" target="_blank" rel="noopener" class="cp-btn-a"
          style="flex:1;text-align:center;text-decoration:none;padding:9px 10px;border-radius:9px;font-weight:800;font-size:13px;background:var(--gold);color:var(--on-acc)">פתח ממשק ניהול</a>
@@ -1289,6 +1291,7 @@ const DEFAULTS = {
   houseColors: {},   // { "שם הבית": "#hex" }. ריק = צבע אוטומטי
   houseImages: {},   // { "שם הבית": "data:image/..." }
   houseHidden: {},   // { "שם הבית": true } = הבית לא מופיע במסך כלל ולא נספר
+  countAll  : false, // true = גם הסכום ומספר היעדים סופרים את הכל, לא רק מפורסמים
   spot      : true,  // מופע פרסום: שם וסכום בגדול כשמישהו מתפרסם
   spotSec   : 3,     // כמה שניות המופע נשאר
   demo      : false  // true = נתוני הדגמה. בייצור false
@@ -1443,10 +1446,12 @@ async function pullLive(){
   } catch(e){
     FAILS++;
     if(FAILS === 1){
+      blog('רשת', 'טעינת נתונים נכשלה: ' + (e && e.message));
       console.warn('[BHG] טעינת נתונים נכשלה. ממשיכים עם הנתונים האחרונים. ' +
         'סיבה שכיחה: הדף רץ בסביבה שחוסמת קריאות ל-api.charidy.com. ' +
         'בתוך charidy.com זה לא קורה.', e);
     } else if(FAILS % 10 === 0){
+      blog('רשת', FAILS + ' כשלונות טעינה רצופים');
       console.warn('[BHG] ' + FAILS + ' כשלונות טעינה רצופים.');
     }
   }
@@ -1488,11 +1493,16 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 /* ======================= עזרים ======================= */
 const chunk = (a,n) => { const o=[]; for(let i=0;i<a.length;i+=n) o.push(a.slice(i,i+n)); return o; };
 
+/* "שגרירים ברשימה" סופר את כל מי שרשום בצ'רידי, בלי קשר לאישור פרסום.
+   זה נתון של הארגון ולא של המסך, והוא אמור להרשים גם לפני שפרסמו אף אחד.
+   הסכום ומספר מי שלקחו יעד נספרים לפי מה שמוצג, כדי שהמספר לא יסתור את
+   השמות שעל המסך. המתג countAll בפאנל הופך גם אותם לספירה מלאה. */
 function totals(list){
   let listed=0, withGoal=0, grand=0;
   list.forEach(c=>c.ambassadors.forEach(a=>{
-    if(!isPublished(a)) return;
-    listed++; if(a.goal>0){ withGoal++; grand+=a.goal; }
+    listed++;
+    if(!(CFG.countAll || isPublished(a))) return;
+    if(a.goal>0){ withGoal++; grand+=a.goal; }
   }));
   return {listed,withGoal,grand};
 }
@@ -1560,8 +1570,8 @@ const ICON_PERSON_OK =
 function cardHTML(c){
   /* כשמצב האישור דולק, המסך מציג ומונה רק את מי שאושר לפרסום.
      המספרים המלאים נמצאים בממשק הניהול. */
-  const shown   = c.ambassadors.filter(isPublished);
-  const listed  = shown.length;
+  const shown   = c.ambassadors.filter(a => CFG.countAll || isPublished(a));
+  const listed  = c.ambassadors.length;          /* כל הרשומים בבית */
   const withGoal= shown.filter(a=>a.goal>0).length;
   const total   = shown.reduce((s,a)=>s+a.goal,0);
   const sorted  = [...shown].sort(
@@ -1569,7 +1579,7 @@ function cardHTML(c){
   const {rows, hidden, cut} = applyThreshold(sorted);
 
   let body;
-  if(!listed){
+  if(!shown.length){
     body = `<p class="empty">${MANUAL
       ? 'עדיין לא פורסמו<br>שגרירים מהבית הזה'
       : 'עדיין אין שגרירים<br>שהתחייבו ליעד'}</p>`;
@@ -1993,6 +2003,7 @@ const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFET
 async function saveState(){
   try { await STORE.save(currentState()); }
   catch(e){
+    blog('שמירה', 'נכשלה: ' + (e && (e.code || e.message)));
     if(e && e.code === 401){
       setAdminKey('');
       askAdminKey('הסיסמה שגויה או פגה. הקלד שוב ולחץ שוב על מה שרצית לפרסם.');
@@ -2039,10 +2050,12 @@ function onApprovalChange(){
 async function setApproved(id, on){
   id = String(id);
   if(on) APPROVED.add(id); else APPROVED.delete(id);
+  blog('פרסום', (on ? 'פורסם ' : 'הוסתר ') + id);
   renderAdmin(); await saveState();
 }
 async function setApprovedMany(ids, on){
   ids.forEach(i => on ? APPROVED.add(String(i)) : APPROVED.delete(String(i)));
+  blog('פרסום', (on ? 'פרסום מרובה ' : 'הסתרה מרובה ') + ids.length);
   renderAdmin(); await saveState();
 }
 
@@ -2052,6 +2065,7 @@ async function addOffline(name, house, goal){
               createdAt: new Date().toISOString() };
   OFFLINE = OFFLINE.concat([o]);
   APPROVED.add(o.id);          /* הוזן ידנית, ולכן מפורסם מיד */
+  blog('אופליין', 'נוסף ' + name + ' · ' + house + ' · ' + goal);
   data = currentData();
   renderAdmin(); await saveState();
   return o;
@@ -2066,6 +2080,7 @@ async function removeOffline(id){
    היא יושבת בראש מסך הניהול ולא בתוך פאנל ההגדרות. */
 async function setManual(on){
   MANUAL = !!on;
+  blog('מצב', on ? 'עבר לאישור ידני' : 'עבר לפרסום אוטומטי');
   CFG.approval = MANUAL; saveCfg();
   data = currentData();
   if(!isAdminView()){ render(); restart(); spotScan(true); }
@@ -2074,6 +2089,7 @@ async function setManual(on){
 }
 async function setConfetti(on){
   CONFETTI_ON = !!on;
+  blog('קונפטי', on ? 'הופעל' : 'נעצר');
   if(!isAdminView()) applyConfetti();
   renderAdmin(); await saveState();
   if(CTL) try { CTL.postMessage(CONFETTI_ON ? 'confetti-on' : 'confetti-off'); } catch(e){}
@@ -2564,7 +2580,7 @@ range('rHold','vHold','holdSec',    v=>v+' שנ׳', Number);
 range('rSpot','vSpot','spotSec',    v=>v+' שנ׳', Number);
 range('rScale','vScale','s',        v=>Math.round(v*100)+'%', Number);
 range('rGap','vGap','gap',          v=>v+'px', Number);
-['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swSpot:spot']
+['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swSpot:spot','swCountAll:countAll']
   .forEach(pair=>{ const [id,key]=pair.split(':'); sw(id,key); });
 /* מתג האישור בפאנל מפעיל את אותו דגל משותף שהכפתורים בראש הניהול מפעילים */
 $('swApproval').addEventListener('click', ()=> setManual(!MANUAL));
@@ -2623,7 +2639,7 @@ function syncPanel(){
   $('rGap').value  = CFG.gap;        $('vGap').textContent  = CFG.gap+'px';
 
   [['swAuto','auto'],['swAnim','animate'],['swMarq','marquee'],
-   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot']]
+   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot'],['swCountAll','countAll']]
     .forEach(([id,key])=> $(id).classList.toggle('is-on', !!CFG[key]));
   $('swApproval').classList.toggle('is-on', MANUAL);
 
@@ -2940,7 +2956,8 @@ addEventListener('hashchange', ()=> location.reload());
 const BOOT = [];
 function step(name, fn){
   try { fn(); BOOT.push(name); }
-  catch(e){ BOOT.push('✗ ' + name); console.error('[BHG] שלב אתחול נכשל: ' + name, e); }
+  catch(e){ BOOT.push('✗ ' + name); console.error('[BHG] שלב אתחול נכשל: ' + name, e);
+            try { blog('אתחול', 'שלב נכשל: ' + name + ' · ' + (e && e.message)); } catch(x){} }
 }
 step('logo',    ()=> { $('charidyImg').src = CHARIDY_LOGO; });
 step('presets', renderPresets);
@@ -2949,10 +2966,45 @@ step('store',   ()=> { const r = initStore(); if(r && r.catch) r.catch(e => cons
 step('admin',   ()=> { if(isAdminView()) initAdmin(); });
 step('render',  ()=> { render(); restart(); syncPanel(); });
 window.BHG_BOOT = BOOT;
+setTimeout(()=> blog('עלייה', 'אתחול: ' + BOOT.join(',') + ' · מצב ' + CFG.mode +
+  ' · מסך ' + innerWidth + 'x' + innerHeight + ' · אחסון ' + STORE.kind), 1500);
+
+/* ===================== יומן תקלות =====================
+   מסך ההפעלה שולח לשרת תמצית של מה שקרה אצלו, כדי שאפשר יהיה לאבחן
+   תקלה אחרי האירוע בלי לשבת ליד המכשיר. טלפונים מהקהל לא מדווחים, כדי
+   לא לבזבז את מכסת הכתיבה. הדיווח נאגר ונשלח אחת לחצי דקה. */
+let LOGQ = [], LOG_SENT = 0;
+function blog(kind, msg){
+  const line = { t: new Date().toISOString().replace('T',' ').slice(0,19),
+                 v: isAdminView() ? 'ניהול' : 'תצוגה',
+                 k: String(kind).slice(0,16), m: String(msg).slice(0,300) };
+  console.info('[BHG]', line.k, line.m);
+  if(typeof isAudience === 'function' && isAudience()) return;
+  LOGQ.push(line);
+  if(LOGQ.length > 60) LOGQ = LOGQ.slice(-60);
+}
+async function flushLogs(){
+  if(!LOGQ.length || LOG_SENT > 300) return;
+  const url = storeUrl(); if(!url) return;
+  const batch = LOGQ.splice(0, 20);
+  try {
+    await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+                      body: JSON.stringify({log: batch})});
+    LOG_SENT++;
+  } catch(e){ LOGQ = batch.concat(LOGQ).slice(-60); }
+}
+setInterval(flushLogs, 30000);
+addEventListener('pagehide', ()=> { try { flushLogs(); } catch(e){} });
+window.BHG_LOGS = async function(){
+  const url = storeUrl(); if(!url) return 'אין שרת';
+  const r = await fetch(url + '?logs=1', {cache:'no-store'});
+  const rows = await r.json();
+  console.table(rows); return rows;
+};
 
 /* שגיאה בזמן ריצה מדווחת ולא מפילה את התצוגה */
-addEventListener('error', e => console.error('[BHG] שגיאת ריצה', e.message));
-addEventListener('unhandledrejection', e => console.error('[BHG] כשל אסינכרוני', e.reason));
+addEventListener('error', e => { console.error('[BHG] שגיאת ריצה', e.message); blog('שגיאה', e.message); });
+addEventListener('unhandledrejection', e => { console.error('[BHG] כשל אסינכרוני', e.reason); blog('כשל', e.reason); });
 
 /* שומר: אם סבב נתונים נתקע באמצע, הדגל משוחרר והסבב הבא יוצא לדרך.
    בלי זה תקלת רשת אחת הייתה עלולה להקפיא את העדכונים עד רענון ידני. */
