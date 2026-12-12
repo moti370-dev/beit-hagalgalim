@@ -1343,6 +1343,15 @@ const LIVE_DATA = [
 const DEMO_FIRST=["משפחת","קבוצת","צוות","חבורת","מעגל","גרעין","ידידי","בוגרי","קהילת","שכונת","מחזור","מתנדבי"];
 const DEMO_SECOND=["לוי","אזולאי","כהן התקווה","הנוער","ההורים","השיקום","רמת גן","הצפון","הדר","תשפ\"ד","הוועד","בן ארצי","שלומי ורבקה","אבי ושרה","הגלגלים","התנופה","מודיעין","נתניה"];
 const DEMO_GOALS=[2500,5000,7500,10000,12000,15000,18000,25000,36000,50000];
+/* קטלוג הקטגוריות של בית הגלגלים, לצורכי ההדגמה בלבד */
+const DEMO_CATS = [
+  {title:'עלות מחנה נגיש לחניך אחד', price:3000},
+  {title:'עלות שנתית להסעות נגישות לחניך אחד לאורך השנה', price:5000},
+  {title:'עלות סדנת חוויה מתגלגלת אחת', price:3500},
+  {title:'עלות שנתית לסופי שבוע לחניך אחד', price:3500},
+  {title:'עלות חוגים ופעילויות פנאי למשתתף אחד', price:3000},
+  {title:'עלות יום טיול נגיש לקבוצה שלמה', price:5000}
+];
 function demoData(){
   const titles = LIVE_DATA.map(c=>c.title).concat([
     "בית הגלגלים – סניף חיפה","מרכז הגלגלים – באר שבע","גלגלים בתנועה – מודיעין",
@@ -1355,7 +1364,13 @@ function demoData(){
     return { id:'amb_'+String(k).padStart(4,'0'),
              name: `${DEMO_FIRST[k%DEMO_FIRST.length]} ${DEMO_SECOND[(k*5)%DEMO_SECOND.length]}`,
              goal: (k%9===0) ? 0 : DEMO_GOALS[(k*3)%DEMO_GOALS.length],
-             createdAt: new Date(t).toISOString() };
+             createdAt: new Date(t).toISOString(),
+             /* כשליש מהשגרירים בהדגמה בחרו קטגוריות, כמו בקמפיין אמיתי */
+             cats: (k%9===0 || k%3!==0) ? [] :
+               Array.from({length: 1 + (k%2)}, (_,j)=>{
+                 const c = DEMO_CATS[(k*2+j*3) % DEMO_CATS.length];
+                 return {title:c.title, price:c.price, count: 1 + ((k+j)%2), image:null};
+               }) };
   })}));
 }
 
