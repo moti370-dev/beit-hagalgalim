@@ -14,7 +14,7 @@ async def main():
             await ctx.route('**/fonts.g*/**', lambda r: r.abort())
             await ctx.route('**/api.charidy.com/**', lambda r: r.abort())
             init = "localStorage.setItem('bhg.cfg14', JSON.stringify({demo:true, mode:'%s'}));" % ('mobile' if mobile and name=='phone' else ('mobile' if mobile else 'barco'))
-            if key: init += "localStorage.setItem('bhg.admin.key', JSON.stringify({k:'sod1234',at:Date.now()}));"
+            if key: init += "localStorage.setItem('bhg.admin.key', JSON.stringify({k:'test-password',at:Date.now()}));"
             await ctx.add_init_script(init)
             pg = await ctx.new_page()
             pg.on('pageerror', lambda e: errs[name].append(str(e)))
@@ -100,7 +100,7 @@ async def main():
         ok('30 סיסמה שגויה נדחית', r2 == 401, str(r2))
         exp = await adm.evaluate("(localStorage.setItem('bhg.admin.key', JSON.stringify({k:'x',at:Date.now()-25*3600*1000})), adminKey())")
         ok('31 סיסמה פגה אחרי יממה', exp == '')
-        await adm.evaluate("setAdminKey('sod1234')")
+        await adm.evaluate("setAdminKey('test-password')")
         r3 = await adm.evaluate("""(async()=>{const r=await fetch('"""+S+"""');return r.status;})()""")
         ok('33 קריאה פתוחה', r3 == 200)
 

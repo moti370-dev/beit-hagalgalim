@@ -95,7 +95,7 @@ window.BHG_PROBE = async function () {
 בקובץ יש קבוע אחד:
 
 ```js
-const BHG_STORE_URL = 'https://bhg-state.moti-370.workers.dev';
+const BHG_STORE_URL = 'https://example.workers.dev';   // נתיב שירות המצב
 ```
 
 החליפו אותו בנתיב אצלכם, למשל `/api/giving-day/49050/display-state`.
