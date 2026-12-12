@@ -520,6 +520,10 @@ body.is-admin .adm{display:block}
 .adm-kpi b{display:block;font-size:22px;font-weight:800;line-height:1.1}
 .adm-kpi i{font-style:normal;font-size:11px;color:var(--txt-faint)}
 .adm-kpi.k-wait b{color:#FFC866}.adm-kpi.k-live b{color:#6EE7A8}.adm-kpi.k-sum b{color:var(--gold)}
+.adm-kpi.k-waitsum b{color:#FFB44D}.adm-kpi.k-listed b{color:var(--ice)}.adm-kpi.k-none b{color:var(--txt-dim)}
+/* אריחי הסכומים רחבים יותר, אחרת מספר בן שבע ספרות נשבר באמצע */
+.adm-kpi.k-sum,.adm-kpi.k-waitsum{flex:1 1 132px;min-width:132px}
+.adm-kpi.k-sum b,.adm-kpi.k-waitsum b{font-size:19px;white-space:nowrap}
 .adm-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 .adm-tools input[type=search]{flex:1 1 150px;min-width:130px;padding:9px 12px;border-radius:10px;
   font-family:inherit;font-size:14px;background:rgba(var(--txt-rgb),.07);
@@ -734,8 +738,11 @@ body.is-fit{background:#000;overflow:hidden}
     </div>
     <div class="adm-sum">
       <div class="adm-kpi k-wait"><b id="kWait">0</b><i>ממתינים לאישור</i></div>
+      <div class="adm-kpi k-waitsum"><b id="kWaitSum">0</b><i>סכום בהמתנה</i></div>
       <div class="adm-kpi k-live"><b id="kLive">0</b><i>מפורסמים על המסך</i></div>
       <div class="adm-kpi k-sum"><b id="kSum">0</b><i>סך היעדים המפורסמים</i></div>
+      <div class="adm-kpi k-listed"><b id="kListed">0</b><i>שגרירים ברשימה</i></div>
+      <div class="adm-kpi k-none"><b id="kNone">0</b><i>טרם התחייבו ליעד</i></div>
     </div>
     <div class="adm-tools">
       <input type="search" id="admQ" placeholder="חיפוש שם או בית">
@@ -2223,14 +2230,22 @@ function renderAdmin(){
   $('admConf').classList.toggle('on', CONFETTI_ON);
   $('admConf').innerHTML = CONFETTI_ON ? '&#9632; עצור קונפטי' : '&#127881; קונפטי';
 
-  let nWait = 0, nLive = 0, sum = 0;
+  /* שש מדידות, כדי שהרכז יראה בלי לחשב: כמה ממתינים וכמה כסף תלוי בהם,
+     כמה כבר על המסך וכמה כסף הם, כמה שגרירים יש בסך הכול וכמה מהם עוד
+     לא התחייבו. האחרון הוא רשימת העבודה האמיתית של האירוע. */
+  let nWait = 0, waitSum = 0, nLive = 0, sum = 0, nListed = 0, nNone = 0;
   data.forEach(c => c.ambassadors.forEach(a => {
-    if(a.goal <= 0) return;
-    if(APPROVED.has(String(a.id))){ nLive++; sum += a.goal; } else nWait++;
+    nListed++;
+    if(a.goal <= 0){ nNone++; return; }
+    if(APPROVED.has(String(a.id))){ nLive++; sum += a.goal; }
+    else { nWait++; waitSum += a.goal; }
   }));
-  $('kWait').textContent = nf.format(nWait);
-  $('kLive').textContent = nf.format(nLive);
-  $('kSum').textContent  = nf.format(sum) + ' ₪';
+  $('kWait').textContent    = nf.format(nWait);
+  $('kWaitSum').textContent = nf.format(waitSum) + ' ₪';
+  $('kLive').textContent    = nf.format(nLive);
+  $('kSum').textContent     = nf.format(sum) + ' ₪';
+  $('kListed').textContent  = nf.format(nListed);
+  $('kNone').textContent    = nf.format(nNone);
 
   const houses = data.map(c => ({
     title: c.title,
