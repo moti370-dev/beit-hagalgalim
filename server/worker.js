@@ -1,0 +1,71 @@
+/**
+ * בית הגלגלים — שרת המצב המשותף (Cloudflare Worker)
+ * =================================================
+ * מחזיק דבר אחד: מה מאושר לפרסום, אילו יעדי אופליין הוזנו, והאם הקונפטי דולק.
+ * מסך הניהול כותב, כל שאר המסכים קוראים. כך אפשר לנהל מהטלפון ולהקרין ממחשב אחר.
+ *
+ * קריאה פתוחה לכולם, כי המידע ממילא מוצג על מסך באולם.
+ * כתיבה דורשת את הסיסמה שמוגדרת במשתנה הסביבה ADMIN_PASSWORD.
+ *
+ * דרוש binding אחד מסוג KV בשם BHG.
+ * הוראות התקנה: server/DEPLOY.md
+ */
+
+const EMPTY = { approved: [], offline: [], confetti: false, updatedAt: 0 };
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type,X-BHG-Key',
+  'Cache-Control': 'no-store'
+};
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' }
+  });
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+
+    if (req.method === 'GET') {
+      // בדיקת חיים, כדי לוודא מהדפדפן שהשרת ענה
+      if (new URL(req.url).searchParams.has('ping')) return json({ ok: true });
+      let raw = null;
+      try { raw = await env.BHG.get('state'); } catch (e) { return json(EMPTY); }
+      if (!raw) return json(EMPTY);
+      return new Response(raw, {
+        headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' }
+      });
+    }
+
+    if (req.method === 'POST') {
+      const key = req.headers.get('X-BHG-Key') || '';
+      if (!env.ADMIN_PASSWORD || key !== env.ADMIN_PASSWORD)
+        return json({ error: 'unauthorized' }, 401);
+
+      let body;
+      try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+
+      // תקרות, כדי ששגיאה בצד הלקוח לא תמלא את האחסון
+      const state = {
+        approved: Array.isArray(body.approved) ? body.approved.map(String).slice(0, 5000) : [],
+        offline: (Array.isArray(body.offline) ? body.offline : []).slice(0, 500).map(o => ({
+          id: String(o.id || '').slice(0, 40),
+          name: String(o.name || '').slice(0, 80),
+          house: String(o.house || '').slice(0, 120),
+          goal: Math.max(0, Math.min(1e9, Number(o.goal) || 0)),
+          createdAt: String(o.createdAt || '').slice(0, 40)
+        })),
+        confetti: !!body.confetti,
+        updatedAt: Date.now()
+      };
+      try { await env.BHG.put('state', JSON.stringify(state)); }
+      catch (e) { return json({ error: 'store write failed' }, 500); }
+      return json(state);
+    }
+
+    return json({ error: 'method not allowed' }, 405);
+  }
+};

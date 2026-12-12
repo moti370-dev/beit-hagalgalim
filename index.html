@@ -1780,7 +1780,24 @@ setInterval(tick,1000); tick();
  *  לכל הממשקים אותה חתימה: load() / save(ids) / subscribe(cb).
  * ========================================================================== */
 
-const BHG_STORE_URL = '';   // DEV: מלאו כאן נתיב שרת כדי לעבור למצב ייצור
+const BHG_STORE_URL = '';   // ברירת מחדל. אפשר לדרוס עם ?store= בכתובת
+
+/* כתובת השרת המשותף נקבעת לפי הסדר: פרמטר בכתובת, מה שנשמר במכשיר,
+   ואז קבוע הקוד. כך אפשר לחבר מכשיר חדש בלי לגעת בקוד: נכנסים פעם אחת
+   עם ?store=... והכתובת נשמרת. */
+function storeUrl(){
+  try {
+    const u = new URL(location.href);
+    const q = u.searchParams.get('store') ||
+              new URLSearchParams(u.hash.replace(/^#[^?]*\??/, '')).get('store');
+    if(q){ localStorage.setItem('bhg.store.url', q); return q; }
+    return localStorage.getItem('bhg.store.url') || BHG_STORE_URL;
+  } catch(e){ return BHG_STORE_URL; }
+}
+/* הסיסמה נשמרת רק במכשיר של המנהל ונשלחת בכותרת בכל כתיבה.
+   היא לא נמצאת בקוד ולא בריפו, אלא רק כמשתנה סודי בשרת. */
+const adminKey    = () => { try { return localStorage.getItem('bhg.admin.key') || ''; } catch(e){ return ''; } };
+const setAdminKey = k  => { try { k ? localStorage.setItem('bhg.admin.key', k) : localStorage.removeItem('bhg.admin.key'); } catch(e){} };
 
 function isAdminView(){
   try {
@@ -1794,23 +1811,39 @@ function isAdminView(){
 }
 
 function storeRemote(url){
-  let timer = null;
+  let timer = null, lastRaw = '';
   const self = {
     kind: 'שרת',
     async load(){
       const r = await fetch(url, {cache:'no-store'});
       if(!r.ok) throw new Error('HTTP '+r.status);
-      return unpackState(await r.json());
+      const txt = await r.text();
+      lastRaw = txt;
+      return unpackState(JSON.parse(txt));
     },
     async save(st){
       const r = await fetch(url, {method:'POST',
-        headers:{'Content-Type':'application/json'},
+        headers:{'Content-Type':'application/json', 'X-BHG-Key': adminKey()},
         body: JSON.stringify(packState(st))});
+      if(r.status === 401){ const e = new Error('unauthorized'); e.code = 401; throw e; }
       if(!r.ok) throw new Error('HTTP '+r.status);
+      lastRaw = await r.text();
     },
+    /* סקר קצר במסך ההקרנה, איטי יותר בטלפון מהקהל. המצב נקרא מחדש רק
+       כשהתוכן באמת השתנה, כדי לא לבנות את המסך מחדש לחינם. */
     subscribe(cb){
       clearInterval(timer);
-      timer = setInterval(async()=>{ try{ cb(await self.load()); }catch(e){} }, 10000);
+      const every = isAudience() ? 20000 : 4000;
+      timer = setInterval(async()=>{
+        try {
+          const r = await fetch(url, {cache:'no-store'});
+          if(!r.ok) return;
+          const txt = await r.text();
+          if(txt === lastRaw) return;
+          lastRaw = txt;
+          cb(unpackState(JSON.parse(txt)));
+        } catch(e){}
+      }, every);
     }
   };
   return self;
@@ -1875,12 +1908,28 @@ function applyState(st){
 const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFETTI_ON});
 async function saveState(){
   try { await STORE.save(currentState()); }
-  catch(e){ alert('השמירה נכשלה. בדוק חיבור.'); }
+  catch(e){
+    if(e && e.code === 401){
+      setAdminKey('');
+      alert('הסיסמה שגויה. הקלד שוב.');
+      askAdminKey(true);
+    } else alert('השמירה נכשלה. בדוק חיבור.');
+  }
+}
+
+/* שער הסיסמה של מסך הניהול. רלוונטי רק כשיש שרת משותף: בלעדיו אין מה
+   להגן עליו, כי כל מכשיר שומר אצלו בלבד. */
+function askAdminKey(force){
+  if(STORE.kind !== 'שרת') return;
+  if(!force && adminKey()) return;
+  const k = prompt('סיסמת ממשק הניהול');
+  if(k) setAdminKey(k.trim());
 }
 
 async function initStore(){
-  if(BHG_STORE_URL){
-    const s = storeRemote(BHG_STORE_URL);
+  const SURL = storeUrl();
+  if(SURL){
+    const s = storeRemote(SURL);
     try { applyState(await s.load()); STORE = s; }
     catch(e){ console.warn('[BHG] השרת לא זמין, אחסון מקומי', e); applyState(await STORE.load()); }
   } else {
@@ -2042,8 +2091,8 @@ function renderAdmin(){
 
   $('admNote').innerHTML = 'אחסון: <span class="adm-store">' + STORE.kind + '</span> · ' +
     (STORE.kind === 'מקומי'
-      ? 'אחסון מקומי עובד רק על אותו מכשיר ואותו דפדפן. כדי לאשר מהטלפון ולראות על המסך באולם, יש למלא BHG_STORE_URL.'
-      : 'אישור כאן מופיע על המסך תוך שניות.');
+      ? 'אחסון מקומי עובד רק על המכשיר הזה. כדי לנהל מהטלפון ולהקרין ממחשב אחר, צריך לחבר שרת משותף. ההוראות ב-server/DEPLOY.md.'
+      : 'מחובר לשרת. כל מסך שפתוח מקבל את השינוי תוך שניות, בלי לרענן.');
 }
 
 function initAdmin(){
@@ -2054,6 +2103,7 @@ function initAdmin(){
     location.href = u.pathname.replace(/\+$/,'') + u.search;
   });
   $('admCfg').addEventListener('click', ()=>{ syncPanel(); $('cp').classList.toggle('is-open'); });
+  setTimeout(()=> askAdminKey(false), 600);
   $('admQ').addEventListener('input', renderAdmin);
   $('admSort').addEventListener('change', function(){ ADM_SORT = this.value; renderAdmin(); });
   $('admConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
