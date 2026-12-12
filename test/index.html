@@ -97,7 +97,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>בית הגלגלים – גרסת בדיקה | קטגוריות יעד</title>
+<title>בית הגלגלים – גרסת בדיקה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -559,6 +559,67 @@ body.is-stacked .cp-btn{display:none!important}
 body.is-stacked .cp{display:none!important}
 .adm{display:none;min-height:100dvh;padding:0 0 90px}
 body.is-admin .adm{display:block}
+/* ===== ניהול תחת לחץ =====
+   רשימה שטוחה אחת, שורה גדולה לאצבע, מיון בלחיצה אחת, וכל מה שלא נחוץ
+   בזמן אמת בפאנל שנפתח מהצד. */
+.adm-title button{padding:7px 12px;border-radius:9px;cursor:pointer;font-family:inherit;
+  font-size:13px;font-weight:700;background:rgba(var(--txt-rgb),.08);
+  border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)}
+#admMenu{font-size:17px;line-height:1;padding:6px 11px}
+#admBack{margin-inline-start:auto}
+.adm-sortbar{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+.sortb{flex:1 1 72px;padding:10px 8px;border-radius:11px;cursor:pointer;font-family:inherit;
+  font-size:13px;font-weight:700;white-space:nowrap;background:rgba(var(--txt-rgb),.07);
+  border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt-dim)}
+.sortb.on{background:rgba(var(--acc-rgb),.9);border-color:var(--gold);color:var(--on-acc)}
+.adm-drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:45;width:min(370px,92vw);
+  display:flex;flex-direction:column;background:var(--navy-0);
+  border-inline-end:1px solid rgba(var(--txt-rgb),.16);box-shadow:18px 0 50px rgba(0,0,0,.5);
+  transform:translateX(-102%);transition:transform .28s cubic-bezier(.65,.02,.2,1)}
+.adm-drawer.is-on{transform:none}
+.adm-drawer-h{display:flex;align-items:center;gap:10px;padding:14px 16px;
+  border-bottom:1px solid rgba(var(--txt-rgb),.12);font-size:15px;font-weight:800;color:var(--gold)}
+.adm-drawer-h button{margin-inline-start:auto;width:32px;height:32px;border-radius:9px;cursor:pointer;
+  font-size:19px;line-height:1;background:rgba(var(--txt-rgb),.08);
+  border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)}
+.adm-drawer-b{flex:1 1 auto;overflow:auto;padding:12px 16px 24px}
+.adm-drawer .adm-tools{flex-direction:column;align-items:stretch}
+.adm-drawer .adm-tools button,.adm-drawer .adm-tools input{width:100%;text-align:center;flex:none}
+.adm-drawer .adm-tools input[type=search]{text-align:start}
+.adm-scrim{position:fixed;inset:0;z-index:44;display:none;background:rgba(0,0,0,.5)}
+.adm-scrim.is-on{display:block}
+.adm-hold{margin-top:12px;padding:11px;border-radius:12px;
+  background:rgba(var(--acc-rgb),.07);border:1px solid rgba(var(--acc-rgb),.22)}
+.adm-hold label{display:block;font-size:12.5px;font-weight:800;color:var(--gold-lite);margin-bottom:7px}
+.adm-hold .f{display:flex;align-items:center;gap:10px}
+.adm-hold input{flex:1}
+.adm-hold b{font-size:14px;font-weight:800;color:var(--gold);white-space:nowrap}
+.adm-hold p{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--txt-faint)}
+.adm-sum--more{margin-top:12px}
+/* השורה כולה היא כפתור, כדי שאפשר יהיה לפרסם בלי לכוון לאצבע */
+.arow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;
+  margin-bottom:8px;padding:13px 14px;border-radius:14px;cursor:pointer;text-align:start;
+  font-family:inherit;color:var(--txt);
+  background:linear-gradient(90deg,rgba(var(--house-rgb),.16),rgba(var(--house-rgb),.04) 60%,transparent),
+             rgba(var(--txt-rgb),.05);
+  border:1px solid rgba(var(--house-rgb),.26);border-inline-start:4px solid var(--house)}
+.arow.is-live{background:rgba(110,231,168,.1);border-color:rgba(110,231,168,.4)}
+.arow-bx{width:30px;height:30px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:900;border:2px solid rgba(var(--txt-rgb),.3);color:transparent}
+.arow.is-live .arow-bx{background:#6EE7A8;border-color:#6EE7A8;color:#06220F}
+.arow-m{min-width:0}
+.arow-m b{display:block;font-size:16px;font-weight:800;line-height:1.25;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow-m i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:11.5px;
+  color:var(--txt-faint);margin-top:3px}
+.arow-m i s{width:7px;height:7px;border-radius:50%;background:var(--house);flex:none}
+.arow-m i u{text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow-g{font-size:17px;font-weight:800;color:var(--gold);white-space:nowrap}
+.arow.is-live .arow-g{color:#6EE7A8}
+.arow-tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;flex:none;
+  background:rgba(var(--acc-rgb),.2);color:var(--gold-lite)}
+.arow-del{padding:5px 9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
+  background:rgba(255,120,120,.14);border:1px solid rgba(255,120,120,.35);color:#FF9A9A}
 .adm-top{position:sticky;top:0;z-index:20;padding:12px 14px 10px;
   background:linear-gradient(var(--navy-0) 78%,transparent);
   border-bottom:1px solid rgba(var(--acc-rgb),.2)}
@@ -567,9 +628,10 @@ body.is-admin .adm{display:block}
   background:rgba(var(--acc-rgb),.16);border:1px solid rgba(var(--acc-rgb),.35);color:var(--gold-lite)}
 /* בורר מצב הפרסום. גדול ובולט, כי זאת הפעולה שנוגעים בה תחת לחץ. */
 .adm-mode{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
-.adm-mode button{flex:1 1 140px;padding:12px 10px;border-radius:12px;cursor:pointer;font-family:inherit;
-  font-size:14px;font-weight:800;background:rgba(var(--txt-rgb),.07);
+.adm-mode button{flex:1 1 90px;padding:11px 6px;border-radius:12px;cursor:pointer;font-family:inherit;
+  font-size:13.5px;font-weight:800;background:rgba(var(--txt-rgb),.07);
   border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt-dim)}
+.adm-mode button#modeHold.on{background:#7FB4FF;border-color:#7FB4FF;color:#06162E}
 .adm-mode button.on{background:var(--gold);border-color:var(--gold);color:var(--on-acc)}
 .adm-mode button#modeAuto.on{background:#6EE7A8;border-color:#6EE7A8;color:#06220F}
 .adm-mode i{flex:1 1 100%;font-style:normal;font-size:11.5px;color:var(--txt-faint)}
@@ -784,40 +846,27 @@ body.is-fit{background:#000;overflow:hidden}
 <!-- ===================== ממשק הניהול ===================== -->
 <div class="adm" id="adm">
   <div class="adm-top">
-    <div class="adm-title">ממשק ניהול פרסום <span id="admStore">מקומי</span>
-      <button id="admBack" style="margin-inline-start:auto;padding:6px 11px;border-radius:8px;cursor:pointer;
-        font-family:inherit;font-size:12px;font-weight:700;background:rgba(var(--txt-rgb),.08);
-        border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)">למסך</button>
-      <button id="admCfg" style="margin-inline-start:6px;padding:6px 11px;border-radius:8px;cursor:pointer;
-        font-family:inherit;font-size:12px;font-weight:800;background:var(--gold);
-        border:1px solid var(--gold);color:var(--on-acc)">&#9881; הגדרות תצוגה</button></div>
+    <div class="adm-title">
+      <button id="admMenu" aria-label="כלים">&#9776;</button>
+      <span>ניהול פרסום</span><span id="admStore">מקומי</span>
+      <button id="admBack">למסך</button>
+    </div>
     <div class="adm-mode">
-      <button id="modeManual">אישור ידני</button>
-      <button id="modeAuto">פרסום אוטומטי</button>
+      <button id="modeManual">ידני</button>
+      <button id="modeHold">אוטומטי בהשהיה</button>
+      <button id="modeAuto">אוטומטי</button>
       <i id="modeNote"></i>
     </div>
     <div class="adm-sum">
-      <div class="adm-kpi k-wait"><b id="kWait">0</b><i>ממתינים לאישור</i></div>
+      <div class="adm-kpi k-wait"><b id="kWait">0</b><i>ממתינים</i></div>
       <div class="adm-kpi k-waitsum"><b id="kWaitSum">0</b><i>סכום בהמתנה</i></div>
-      <div class="adm-kpi k-live"><b id="kLive">0</b><i>מפורסמים על המסך</i></div>
-      <div class="adm-kpi k-sum"><b id="kSum">0</b><i>סך היעדים המפורסמים</i></div>
-      <div class="adm-kpi k-listed"><b id="kListed">0</b><i>שגרירים ברשימה</i></div>
-      <div class="adm-kpi k-none"><b id="kNone">0</b><i>טרם התחייבו ליעד</i></div>
+      <div class="adm-kpi k-sum"><b id="kSum">0</b><i>על המסך</i></div>
     </div>
-    <div class="adm-tools">
-      <input type="search" id="admQ" placeholder="חיפוש שם או בית">
-      <select id="admSort" aria-label="מיון הרשימה">
-        <option value="new">החדשים ראשונים</option>
-        <option value="old">הוותיקים ראשונים</option>
-        <option value="abc">לפי א־ב</option>
-        <option value="high">סכום גבוה לנמוך</option>
-        <option value="low">סכום נמוך לגבוה</option>
-      </select>
-      <button id="admFilter">רק ממתינים</button>
-      <button id="admOffBtn">+ יעד אופליין</button>
-      <button id="admHousesBtn">בתים על המסך</button>
-      <button id="admConf">&#127881; קונפטי</button>
-      <button id="admReload">רענון</button>
+    <div class="adm-sortbar">
+      <button class="sortb" data-s="goal">סכום <span id="sortArrow">&#8595;</span></button>
+      <button class="sortb" data-s="new">חדשים</button>
+      <button class="sortb" data-s="abc">א־ב</button>
+      <button class="sortb" id="admFilter">רק ממתינים</button>
     </div>
     <div class="adm-lock" id="admLock">
       <b id="admLockMsg">כדי לפרסם צריך להקליד את סיסמת הניהול</b>
@@ -825,6 +874,34 @@ body.is-fit{background:#000;overflow:hidden}
       <button id="admKeyOk">כניסה</button>
     </div>
   </div>
+
+  <aside class="adm-drawer" id="admDrawer" aria-label="כלים">
+    <div class="adm-drawer-h"><b>כלים</b><button id="admDrawerX" aria-label="סגור">&times;</button></div>
+    <div class="adm-drawer-b">
+      <div class="adm-tools">
+        <input type="search" id="admQ" placeholder="חיפוש שם או בית">
+        <button id="admOffBtn">+ יעד אופליין</button>
+        <button id="admHousesBtn">בתים על המסך</button>
+        <button id="admConf">&#127881; קונפטי</button>
+        <button id="admReload">רענון נתונים</button>
+        <button id="admCfg">&#9881; הגדרות תצוגה</button>
+      </div>
+      <div class="adm-hold">
+        <label for="rAuto">השהיה לפני פרסום אוטומטי</label>
+        <div class="f"><input type="range" id="rAuto" min="5" max="120" step="5"><b id="vAuto"></b></div>
+        <p>פעיל רק במצב "אוטומטי בהשהיה". מי שלוקח יעד עולה למסך לבד אחרי הזמן הזה,
+           אלא אם הורדת אותו ידנית מהרשימה.</p>
+      </div>
+      <div class="adm-sum adm-sum--more">
+        <div class="adm-kpi k-live"><b id="kLive">0</b><i>מפורסמים על המסך</i></div>
+        <div class="adm-kpi k-listed"><b id="kListed">0</b><i>שגרירים ברשימה</i></div>
+        <div class="adm-kpi k-none"><b id="kNone">0</b><i>טרם התחייבו ליעד</i></div>
+      </div>
+      <p class="adm-note" id="admNote"></p>
+    </div>
+  </aside>
+  <div class="adm-scrim" id="admScrim"></div>
+
   <div class="adm-body" id="admBody"></div>
   <p class="adm-note" id="admNote"></p>
   <div class="adm-bar">
@@ -1410,6 +1487,7 @@ const DEFAULTS = {
   countAll  : false, // true = גם הסכום ומספר היעדים סופרים את הכל, לא רק מפורסמים
   showCats  : true,  // הצגת הקטגוריה שנבחרה ליעד
   showCatsPage: true,// מסך סיכום של היעדים לפי קטגוריה
+  autoSec   : 20,    // שניות השהיה במצב "אוטומטי בהשהיה"
   spot      : true,  // מופע פרסום: שם וסכום בגדול כשמישהו מתפרסם
   spotSec   : 3,     // כמה שניות המופע נשאר
   demo      : false  // true = נתוני הדגמה. בייצור false
@@ -1586,7 +1664,11 @@ async function pullLive(){
 
 /* מוצהרים כאן, לפני currentData(), כי התצוגה בונה את הנתונים הראשונים
    עוד לפני שהאחסון המשותף נטען. */
-let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false, MANUAL = true;
+let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false, MANUAL = true, AUTO_SEC = 0;
+/* מי שהורד ידנית לא יעלה שוב לבד במצב ההשהיה */
+const HELD = new Set();
+/* מתי נראה כל יעד לראשונה, כדי למדוד ממנו את ההשהיה */
+const SEEN_AT = new Map();
 
 let demoCache = null;
 /* יעדי אופליין נכנסים לתוך הבית שנבחר להם ומתנהגים מכאן והלאה כמו כל
@@ -2069,7 +2151,7 @@ setInterval(tick,1000); tick();
  *  לכל הממשקים אותה חתימה: load() / save(ids) / subscribe(cb).
  * ========================================================================== */
 
-const BHG_STORE_URL = 'https://bhg-state.moti-370.workers.dev?ns=test';   // גרסת בדיקה: מצב נפרד
+const BHG_STORE_URL = 'https://bhg-state.moti-370.workers.dev?ns=test';   // גרסת בדיקה: מצב נפרד   // אפשר לדרוס עם ?store= בכתובת
 /* בונה כתובת עם פרמטר נוסף בלי לשבור פרמטר קיים, כמו ns=test */
 const qs = (u, k, v) => u + (u.indexOf('?') >= 0 ? '&' : '?') + k + '=' + encodeURIComponent(v);
 
@@ -2180,16 +2262,19 @@ function storeClaudeDb(db){
 /* manual = פרסום רק אחרי אישור ידני. false = כל מי שלוקח יעד בצ'רידי
    עולה למסך לבד. זה מצב של האירוע כולו ולא של מכשיר אחד, ולכן הוא יושב
    באחסון המשותף: החלפה בנייד משנה מיד את מסך ההקרנה ואת כל הצופים. */
-const emptyState = () => ({ approved:new Set(), offline:[], confetti:false, manual:true });
+const emptyState = () => ({ approved:new Set(), offline:[], confetti:false, manual:true, autoSec:0 });
 const packState  = st => ({ approved:[...st.approved].map(String),
                             offline: st.offline || [], confetti: !!st.confetti,
                             manual: st.manual !== false,
+                            autoSec: Math.max(0, Number(st.autoSec) || 0),
                             updatedAt: Date.now() });
 const unpackState = d => ({
   approved: new Set(((d && d.approved) || []).map(String)),
   offline:  Array.isArray(d && d.offline) ? d.offline : [],
   confetti: !!(d && d.confetti),
-  manual:   !d || d.manual === undefined ? true : d.manual !== false
+  manual:   !d || d.manual === undefined ? true : d.manual !== false,
+  /* autoSec גדול מאפס = אוטומטי בהשהיה */
+  autoSec:  Math.max(0, Number(d && d.autoSec) || 0)
 });
 
 function storeLocal(){
@@ -2224,9 +2309,11 @@ function applyState(st){
   OFFLINE  = st.offline || [];
   CONFETTI_ON = !!st.confetti;
   MANUAL   = st.manual !== false;
+  AUTO_SEC = Math.max(0, Number(st.autoSec) || 0);
   CFG.approval = MANUAL;          /* גיבוי מקומי, לשימוש כשאין שרת */
 }
-const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFETTI_ON, manual:MANUAL});
+const currentState = () => ({approved:APPROVED, offline:OFFLINE, confetti:CONFETTI_ON,
+                             manual:MANUAL, autoSec:AUTO_SEC});
 async function saveState(){
   try { await STORE.save(currentState()); }
   catch(e){
@@ -2276,7 +2363,8 @@ function onApprovalChange(){
 
 async function setApproved(id, on){
   id = String(id);
-  if(on) APPROVED.add(id); else APPROVED.delete(id);
+  if(on){ APPROVED.add(id); HELD.delete(id); }
+  else  { APPROVED.delete(id); HELD.add(id); }
   blog('פרסום', (on ? 'פורסם ' : 'הוסתר ') + id);
   renderAdmin(); await saveState();
 }
@@ -2305,8 +2393,23 @@ async function removeOffline(id){
 }
 /* מעבר בין אישור ידני לפרסום אוטומטי. הפעולה הכי חשובה באירוע, ולכן
    היא יושבת בראש מסך הניהול ולא בתוך פאנל ההגדרות. */
+/* שלושת המצבים. hold הוא אישור ידני עם פרסום מושהה, וזה מה שמאפשר
+   לעבור מאות שגרירים בלי להחליט על כל אחד בנפרד. */
+const curMode = () => !MANUAL ? 'auto' : (AUTO_SEC > 0 ? 'hold' : 'manual');
+async function setMode(mode){
+  MANUAL   = mode !== 'auto';
+  AUTO_SEC = mode === 'hold' ? (Number(CFG.autoSec) || 20) : 0;
+  blog('מצב', mode);
+  CFG.approval = MANUAL; saveCfg();
+  data = currentData();
+  if(!isAdminView()){ render(); restart(); spotScan(true); }
+  renderAdmin(); syncPanel();
+  await saveState();
+}
+
 async function setManual(on){
   MANUAL = !!on;
+  if(!MANUAL) AUTO_SEC = 0;
   blog('מצב', on ? 'עבר לאישור ידני' : 'עבר לפרסום אוטומטי');
   CFG.approval = MANUAL; saveCfg();
   data = currentData();
@@ -2326,8 +2429,10 @@ async function setConfetti(on){
 const isPublished = a => !MANUAL || APPROVED.has(String(a.id));
 
 /* ============================ ממשק הניהול ============================ */
-let ADM_ONLY_WAIT = false;
+let ADM_ONLY_WAIT = true;   /* ברירת מחדל: רק מי שעוד לא פורסם */
 
+/* ברירת המחדל היא סכום מהגבוה לנמוך: הגדולים מטופלים ראשונים. */
+let ADM_SORT_KEY = 'goal', ADM_GOAL_DESC = true;
 let ADM_SORT = 'new';
 const ADM_CMP = {
   new : cmpNew,
@@ -2419,17 +2524,22 @@ function renderAdmin(){
   const q = ($('admQ').value || '').trim();
   renderAdminHouses();
   askAdminKey();
-  $('modeManual').classList.toggle('on', MANUAL);
-  $('modeAuto').classList.toggle('on', !MANUAL);
-  $('modeNote').textContent = MANUAL
-    ? 'רק מי שאתה מפרסם עולה למסך. זה המצב הנוכחי.'
-    : 'כל מי שלוקח יעד בצ׳רידי עולה למסך לבד, בלי אישור.';
+
+  const mode = curMode();
+  $('modeManual').classList.toggle('on', mode === 'manual');
+  $('modeHold').classList.toggle('on',   mode === 'hold');
+  $('modeAuto').classList.toggle('on',   mode === 'auto');
+  $('modeNote').textContent =
+    mode === 'manual' ? 'רק מי שאתה מפרסם עולה למסך.' :
+    mode === 'hold'   ? 'מי שלוקח יעד עולה לבד אחרי ' + AUTO_SEC + ' שניות, אלא אם תוריד אותו.' :
+                        'כל מי שלוקח יעד עולה למסך מיד, בלי אישור.';
   $('admConf').classList.toggle('on', CONFETTI_ON);
   $('admConf').innerHTML = CONFETTI_ON ? '&#9632; עצור קונפטי' : '&#127881; קונפטי';
+  $('admFilter').classList.toggle('on', ADM_ONLY_WAIT);
+  document.querySelectorAll('.sortb[data-s]').forEach(b =>
+    b.classList.toggle('on', b.dataset.s === ADM_SORT_KEY));
+  $('sortArrow').innerHTML = ADM_GOAL_DESC ? '&#8595;' : '&#8593;';
 
-  /* שש מדידות, כדי שהרכז יראה בלי לחשב: כמה ממתינים וכמה כסף תלוי בהם,
-     כמה כבר על המסך וכמה כסף הם, כמה שגרירים יש בסך הכול וכמה מהם עוד
-     לא התחייבו. האחרון הוא רשימת העבודה האמיתית של האירוע. */
   let nWait = 0, waitSum = 0, nLive = 0, sum = 0, nListed = 0, nNone = 0;
   data.forEach(c => c.ambassadors.forEach(a => {
     nListed++;
@@ -2443,51 +2553,49 @@ function renderAdmin(){
   $('kSum').textContent     = nf.format(sum) + ' ₪';
   $('kListed').textContent  = nf.format(nListed);
   $('kNone').textContent    = nf.format(nNone);
+  $('admAll').textContent   = nWait ? 'פרסם את כל הממתינים (' + nf.format(nWait) + ')'
+                                    : 'אין ממתינים לפרסום';
+  $('admAll').disabled = !nWait;
 
-  const houses = data.map(c => ({
-    title: c.title,
-    col:   houseColor(c.title),
-    rows:  c.ambassadors
-             .filter(a => a.goal > 0)
-             .filter(a => !q || a.name.includes(q) || c.title.includes(q))
-             .filter(a => !ADM_ONLY_WAIT || !APPROVED.has(String(a.id)))
-             .sort(ADM_CMP[ADM_SORT] || cmpNew)
-  })).filter(h => h.rows.length);
+  /* רשימה אחת שטוחה מכל הבתים. הבית הוא נקודת צבע ושם על השורה. */
+  const rows = [];
+  data.forEach(c => c.ambassadors.forEach(a => {
+    if(a.goal <= 0) return;
+    if(q && !a.name.includes(q) && !c.title.includes(q)) return;
+    if(ADM_ONLY_WAIT && APPROVED.has(String(a.id))) return;
+    rows.push(Object.assign({}, a, {house: c.title}));
+  }));
+  const cmp =
+    ADM_SORT_KEY === 'goal' ? (x,y) => (ADM_GOAL_DESC ? y.goal - x.goal : x.goal - y.goal) || cmpNew(x,y) :
+    ADM_SORT_KEY === 'abc'  ? (x,y) => String(x.name).localeCompare(String(y.name), 'he') :
+                              cmpNew;
+  rows.sort(cmp);
 
   const body = $('admBody');
-  if(!houses.length){
-    body.innerHTML = '<p class="adm-empty">' +
-      (ADM_ONLY_WAIT ? 'אין ממתינים לאישור. הכל מפורסם.'
-                     : 'עדיין אין שגרירים שלקחו יעד.') + '</p>';
+  if(!rows.length){
+    body.innerHTML = '<p class="adm-empty2">' +
+      (q ? 'אין תוצאות לחיפוש.'
+         : ADM_ONLY_WAIT ? 'אין ממתינים. הכול מפורסם.' : 'עדיין אין שגרירים שלקחו יעד.') + '</p>';
   } else {
-    body.innerHTML = houses.map(h => {
-      const ids = h.rows.map(a => a.id);
-      const allOn = ids.length && ids.every(i => APPROVED.has(String(i)));
-      const live = h.rows.filter(a => APPROVED.has(String(a.id))).length;
-      return '<section class="adm-house" style="' + houseVars(h.col) + '">' +
-        '<div class="adm-house-h"><b>' + esc(h.title) + '</b>' +
-        '<small>' + live + '/' + h.rows.length + '</small>' +
-        '<button class="hAll" data-ids="' + ids.join(',') + '" data-on="' + (allOn?0:1) + '">' +
-        (allOn ? 'הסתר הכל' : 'פרסם הכל') + '</button></div>' +
-        h.rows.map(a => {
-          const on = APPROVED.has(String(a.id));
-          return '<div class="adm-row' + (on?'':' is-wait') + '">' +
-            '<span class="adm-name"><b>' + esc(a.name) +
-              (a.offline ? '<span class="adm-tag">אופליין</span>' : '') + '</b><i>' +
-            (on ? 'מפורסם' : 'ממתין לאישור') + '</i></span>' +
-            '<span class="adm-goal">' + nf.format(a.goal) + ' ₪' +
-              (a.offline ? ' <button class="adm-del" data-del="' + a.id + '">הסר</button>' : '') + '</span>' +
-            '<span class="adm-sw' + (on?' on':'') + '" data-id="' + a.id + '" role="switch"></span>' +
-          '</div>';
-        }).join('') + '</section>';
+    body.innerHTML = rows.map(a => {
+      const on = APPROVED.has(String(a.id));
+      return '<button class="arow' + (on ? ' is-live' : '') + '" data-id="' + esc(a.id) + '"' +
+        ' style="' + houseVars(houseColor(a.house)) + '">' +
+        '<span class="arow-bx">&#10003;</span>' +
+        '<span class="arow-m"><b>' + esc(a.name) + '</b>' +
+          '<i><s></s><u>' + esc(a.house) + '</u>' +
+          (a.offline ? '<span class="arow-tag">אופליין</span>' : '') + '</i></span>' +
+        '<span class="arow-g">' + nf.format(a.goal) + ' ₪' +
+          (a.offline ? ' <span class="arow-del" data-del="' + esc(a.id) + '">הסר</span>' : '') +
+        '</span></button>';
     }).join('');
 
-    body.querySelectorAll('.adm-sw').forEach(el => el.addEventListener('click', () =>
-      setApproved(el.dataset.id, !APPROVED.has(String(el.dataset.id)))));
-    body.querySelectorAll('.hAll').forEach(el => el.addEventListener('click', () =>
-      setApprovedMany(el.dataset.ids.split(','), el.dataset.on === '1')));
-    body.querySelectorAll('.adm-del').forEach(el => el.addEventListener('click', () => {
-      if(confirm('להסיר את היעד הידני הזה?')) removeOffline(el.dataset.del);
+    body.querySelectorAll('.arow').forEach(el => el.addEventListener('click', e => {
+      if(e.target.classList.contains('arow-del')){
+        if(confirm('להסיר את היעד הידני הזה?')) removeOffline(e.target.dataset.del);
+        return;
+      }
+      setApproved(el.dataset.id, !APPROVED.has(String(el.dataset.id)));
     }));
   }
 
@@ -2516,13 +2624,33 @@ function initAdmin(){
   $('admKey').addEventListener('keydown', e => { if(e.key === 'Enter') useKey(); });
   setTimeout(()=> askAdminKey(), 900);
   $('admQ').addEventListener('input', renderAdmin);
-  $('admSort').addEventListener('change', function(){ ADM_SORT = this.value; renderAdmin(); });
+  document.querySelectorAll('.sortb[data-s]').forEach(b => b.addEventListener('click', ()=>{
+    /* לחיצה חוזרת על "סכום" הופכת את כיוון המיון */
+    if(b.dataset.s === 'goal' && ADM_SORT_KEY === 'goal') ADM_GOAL_DESC = !ADM_GOAL_DESC;
+    ADM_SORT_KEY = b.dataset.s;
+    renderAdmin();
+  }));
+  $('admMenu').addEventListener('click', ()=>{
+    $('admDrawer').classList.add('is-on'); $('admScrim').classList.add('is-on');
+  });
+  const closeDrawer = ()=>{ $('admDrawer').classList.remove('is-on'); $('admScrim').classList.remove('is-on'); };
+  $('admDrawerX').addEventListener('click', closeDrawer);
+  $('admScrim').addEventListener('click', closeDrawer);
+  addEventListener('keydown', e => { if(e.key === 'Escape') closeDrawer(); });
+  $('rAuto').value = Number(CFG.autoSec) || 20;
+  $('vAuto').textContent = $('rAuto').value + ' שנ׳';
+  $('rAuto').addEventListener('input', function(){
+    CFG.autoSec = Number(this.value); saveCfg();
+    $('vAuto').textContent = this.value + ' שנ׳';
+    if(curMode() === 'hold'){ AUTO_SEC = CFG.autoSec; saveState(); renderAdmin(); }
+  });
   $('admConf').addEventListener('click', ()=> setConfetti(!CONFETTI_ON));
-  $('modeManual').addEventListener('click', ()=> MANUAL || setManual(true));
+  $('modeManual').addEventListener('click', ()=> curMode()==='manual' || setMode('manual'));
+  $('modeHold').addEventListener('click',   ()=> curMode()==='hold'   || setMode('hold'));
   $('modeAuto').addEventListener('click', ()=>{
-    if(!MANUAL) return;
+    if(curMode() === 'auto') return;
     if(confirm('לעבור לפרסום אוטומטי? מעכשיו כל מי שלוקח יעד בצ׳רידי יעלה למסך מיד, בלי אישור שלך.'))
-      setManual(false);
+      setMode('auto');
   });
   $('admHousesBtn').addEventListener('click', openHousesModal);
   $('admOffBtn').addEventListener('click', openOfflineModal);
@@ -2541,10 +2669,16 @@ function initAdmin(){
     renderAdmin();
   });
   $('admReload').addEventListener('click', async ()=>{ await pullLive(); renderAdmin(); });
+  /* תמיד כל מי שממתין, גם אם הרשימה מסוננת או ממוינת אחרת. זה הכפתור
+     שמשמש בסוף, אחרי שהגדולים פורסמו אחד אחד. */
   $('admAll').addEventListener('click', ()=>{
     const ids = data.flatMap(c => c.ambassadors.filter(a => a.goal > 0).map(a => a.id));
-    const pending = ids.filter(i => !APPROVED.has(String(i))).length;
-    if(confirm('לפרסם את כל ' + pending + ' הממתינים?')) setApprovedMany(ids, true);
+    const pending = ids.filter(i => !APPROVED.has(String(i)));
+    if(!pending.length) return;
+    if(confirm('לפרסם את כל ' + pending.length + ' הממתינים?')){
+      pending.forEach(i => HELD.delete(String(i)));
+      setApprovedMany(ids, true);
+    }
   });
   $('admNone').addEventListener('click', ()=>{
     if(confirm('להסתיר את כל השגרירים מהמסך?')) setApprovedMany([...APPROVED], false);
@@ -3049,6 +3183,34 @@ function applyConfetti(){
     CONF_RAF = requestAnimationFrame(frame);
   })(CONF_LAST);
 }
+
+/* פרסום מושהה. רץ רק במכשיר הניהול, כי רק הוא כותב לשרת. */
+let AUTO_BUSY = false;
+function markSeen(){
+  const now = Date.now();
+  data.forEach(c => c.ambassadors.forEach(a => {
+    if(a.goal > 0 && !SEEN_AT.has(String(a.id))) SEEN_AT.set(String(a.id), now);
+  }));
+}
+async function autoPublishTick(){
+  markSeen();
+  if(!isAdminView() || AUTO_BUSY) return;
+  if(!MANUAL || AUTO_SEC <= 0) return;
+  if(STORE.kind === 'שרת' && !adminKey()) return;
+  const now = Date.now(), due = [];
+  data.forEach(c => c.ambassadors.forEach(a => {
+    if(a.goal <= 0) return;
+    const id = String(a.id);
+    if(APPROVED.has(id) || HELD.has(id)) return;
+    const seen = SEEN_AT.get(id);
+    if(seen && now - seen >= AUTO_SEC * 1000) due.push(id);
+  }));
+  if(!due.length) return;
+  AUTO_BUSY = true;
+  try { await setApprovedMany(due, true); }
+  finally { AUTO_BUSY = false; }
+}
+setInterval(autoPublishTick, 3000);
 
 /* ---- בתים: צבע ותמונת כותרת ---- */
 function shrinkImage(file, cb){
