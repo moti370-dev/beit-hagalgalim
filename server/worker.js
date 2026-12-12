@@ -30,6 +30,13 @@ const json = (obj, status = 200) =>
     headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' }
   });
 
+/* מרחב שמות: ?ns=test מפריד מצב של גרסת בדיקה מהמצב של האירוע האמיתי.
+   בלי הפרמטר מתקבל המפתח הרגיל, ולכן השינוי לא נוגע במה שכבר רץ. */
+const stateKey = url => {
+  const ns = new URL(url).searchParams.get('ns');
+  return ns ? 'state:' + ns.replace(/[^a-z0-9_-]/gi, '').slice(0, 16) : 'state';
+};
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -64,7 +71,7 @@ export default {
         });
       }
       let raw = null;
-      try { raw = await env.BHG.get('state'); } catch (e) { return json(EMPTY); }
+      try { raw = await env.BHG.get(stateKey(req.url)); } catch (e) { return json(EMPTY); }
       if (!raw) return json(EMPTY);
       return new Response(raw, {
         headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' }
@@ -101,6 +108,8 @@ export default {
 
       // איפוס המונה או היומן, לפני אירוע או אחרי בדיקות
       if (body.reset) {
+        if (body.reset === 'state' || body.reset === 'all')
+          { try { await env.BHG.put(stateKey(req.url), JSON.stringify(EMPTY)); } catch (e) {} }
         if (body.reset === 'seats' || body.reset === 'all')
           { try { await env.BHG.put('seats', '[]'); } catch (e) {} }
         if (body.reset === 'logs' || body.reset === 'all')
@@ -123,7 +132,7 @@ export default {
         manual: body.manual !== false,
         updatedAt: Date.now()
       };
-      try { await env.BHG.put('state', JSON.stringify(state)); }
+      try { await env.BHG.put(stateKey(req.url), JSON.stringify(state)); }
       catch (e) { return json({ error: 'store write failed' }, 500); }
       return json(state);
     }
