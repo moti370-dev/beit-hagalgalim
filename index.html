@@ -418,6 +418,19 @@ body{
 @keyframes spotShine{to{left:120%}}
 /* קונפטי: שכבה מעל הבמה, רצה עד שעוצרים. 150 חלקיקים מספיקים לתחושה
    מלאה ולא מעמיסים על מחשב שמריץ גם את התצוגה וגם שיתוף מסך בזום. */
+/* בורר הבתים בנייד: הצופה בוחר בית אחד או את הרשימה הכללית מכל הבתים.
+   לא מוצג כלל במסך ההקרנה, שם הדפדוף האוטומטי עושה את העבודה. */
+.picker{display:none;gap:6px;overflow-x:auto;padding:8px var(--pad) 2px;scrollbar-width:none}
+.picker::-webkit-scrollbar{display:none}
+.stage.is-stacked .picker{display:flex;position:sticky;z-index:11;
+  top:var(--hdr-sticky,0px);background:var(--navy-0);padding-bottom:8px;
+  border-bottom:1px solid var(--line)}
+.pick{flex:0 0 auto;padding:7px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  font-family:inherit;font-size:13px;font-weight:700;color:var(--txt);
+  background:rgba(var(--house-rgb,var(--txt-rgb)),.12);
+  border:1px solid rgba(var(--house-rgb,var(--txt-rgb)),.45)}
+.pick.is-on{background:var(--house,var(--gold));color:var(--on-house,var(--on-acc));
+  border-color:var(--house,var(--gold))}
 .confetti{position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none}
 .confetti.is-on{display:block}
 .conf-tag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:46;display:none;
@@ -609,6 +622,8 @@ body.is-fit{background:#000;overflow:hidden}
       </div>
     </div>
   </header>
+
+  <nav class="picker" id="picker" aria-label="בחירת בית"></nav>
 
   <div class="rule"></div>
 
@@ -1306,8 +1321,10 @@ const REFRESH_MS = 15000;
    הכול רק כשמשהו השתנה. טלפון מהקהל בודק לאט יותר ומפזר את המשיכה, כדי
    ש-500 מכשירים לא יירטו על ה-API באותה שנייה. ה-API עצמו ממטמן 10 שניות,
    ולכן בדיקה תכופה מזו לא תחזיר מידע חדש יותר. */
-const PROBE_FAST = 5000, PROBE_SLOW = 20000;
-const FULL_FAST  = 90000, FULL_SLOW  = 240000;
+const PROBE_FAST = 5000, PROBE_SLOW = 25000;
+const FULL_FAST  = 90000, FULL_SLOW  = 300000;
+/* מכשיר מהקהל, להבדיל ממסך ההפעלה. לא תלוי בהגדרה שאפשר לשנות בפאנל. */
+function isAudience(){ return isStacked() || innerWidth < 760; }
 let LIVE = LIVE_DATA;
 
 function validatePayload(payload){
@@ -1538,21 +1555,42 @@ function listRowHTML(a, i, offset, newestId){
   </article>`;
 }
 
+/* בנייד מוצגת בחירה אחת בכל רגע: 'all' = הרשימה הכללית מכל הבתים,
+   או שם של בית = רק הכרטיס שלו. */
+let MOBILE_PICK = 'all';
+function renderPicker(){
+  const box = $('picker'); if(!box) return;
+  const V = vis();
+  if(MOBILE_PICK !== 'all' && !V.some(c => c.title === MOBILE_PICK)) MOBILE_PICK = 'all';
+  box.innerHTML =
+    '<button class="pick' + (MOBILE_PICK === 'all' ? ' is-on' : '') + '" data-p="all">כל הבתים</button>' +
+    V.map(c => '<button class="pick' + (MOBILE_PICK === c.title ? ' is-on' : '') + '"' +
+      ' style="' + houseVars(houseColor(c.title)) + '" data-p="' + esc(c.title) + '">' +
+      esc(c.title) + '</button>').join('');
+  box.querySelectorAll('.pick').forEach(el => el.addEventListener('click', () => {
+    MOBILE_PICK = el.dataset.p;
+    index = 0; render(); scrollTo({top:0, behavior:'smooth'});
+  }));
+}
+
 function buildSlides(){
   const out=[];
   const stacked = isStacked();
   buildHouseColors(data);   /* על כל הבתים, כדי שצבע לא יזוז כשמכבים בית */
-  const V = vis();
+  let V = vis();
+  if(stacked && MOBILE_PICK !== 'all') V = V.filter(c => c.title === MOBILE_PICK);
   const cpp = stacked ? Math.max(1, V.length) : colsPerPage();
   document.documentElement.style.setProperty('--cols', stacked ? 1 : cpp);
 
-  if(CFG.showHouses || !CFG.showAll){
+  const wantHouses = stacked ? MOBILE_PICK !== 'all' : (CFG.showHouses || !CFG.showAll);
+  const wantAll     = stacked ? MOBILE_PICK === 'all' : CFG.showAll;
+  if(wantHouses){
     const colPages = chunk(V, cpp);
     colPages.forEach((p,i)=> out.push({kind:'cols', items:p,
       label:`לפי בתים · ${i+1} מתוך ${colPages.length}`}));
   }
 
-  if(CFG.showAll){
+  if(wantAll){
     const lc = stacked ? 1 : listCols();
     const perPage = stacked ? 1e6 : lc * effRows();
     const raw = allGoals(V);
@@ -1576,6 +1614,7 @@ function buildSlides(){
 }
 
 function render(){
+  if(isStacked()) renderPicker();
   slides = buildSlides();
   if(index >= slides.length) index = 0;
 
@@ -2631,7 +2670,7 @@ let PROBE_SIG = null, LAST_FULL = 0, TICKING = false;
 async function dataTick(){
   if(TICKING || typeof window.BHG_FETCH !== 'function') return;
   TICKING = true;
-  const slow = isStacked();
+  const slow = isAudience();
   try {
     let due = Date.now() - LAST_FULL > (slow ? FULL_SLOW : FULL_FAST);
     if(typeof window.BHG_PROBE === 'function' && LAST_FULL){
@@ -2639,11 +2678,17 @@ async function dataTick(){
       try { sig = await window.BHG_PROBE(); } catch(e){ sig = null; }
       if(sig && sig !== PROBE_SIG){
         PROBE_SIG = sig; due = true;
-        /* פיזור: כשמאות טלפונים מזהים את אותו שינוי, הם לא מושכים ביחד */
-        if(slow) await new Promise(r => setTimeout(r, Math.random() * 6000));
+        /* פיזור: כשמאות טלפונים מזהים את אותו שינוי, הם לא מושכים ביחד.
+           בלי זה 500 מכשירים מושכים 245KB כל אחד באותה שנייה. */
+        if(slow) await new Promise(r => setTimeout(r, Math.random() * 15000));
       }
     }
-    if(due){ await pullLive(); LAST_FULL = Date.now();
+    if(due){
+      const before = FAILS;
+      await pullLive();
+      LAST_FULL = Date.now();
+      /* נסיגה מדורגת: אם השרת נופל, לא מתנפלים עליו */
+      if(FAILS > before) LAST_FULL += Math.min(FAILS, 6) * 15000;
       if(typeof window.BHG_PROBE === 'function' && !PROBE_SIG){
         try { PROBE_SIG = await window.BHG_PROBE(); } catch(e){}
       }
@@ -2655,12 +2700,54 @@ if(typeof window.BHG_FETCH === 'function'){
   setInterval(dataTick, isAudience() ? PROBE_SLOW : PROBE_FAST);
 }
 
-$('charidyImg').src = CHARIDY_LOGO;
-renderPresets();
-applyCfg();
-initStore();
-if(isAdminView()) initAdmin();
-render(); restart(); syncPanel();
+/* מעבר בין המסכים דרך ה-hash בלבד לא מרענן את הדף, וממשק הניהול נבנה
+   רק בטעינה. לכן שינוי hash טוען מחדש. */
+addEventListener('hashchange', ()=> location.reload());
+
+/* ===================== אתחול מוגן =====================
+   מסך שרץ שעה באולם מול 500 איש לא יכול ליפול בגלל שלב אחד שנכשל.
+   כל שלב רץ בנפרד: אם אחד נופל, הוא מדווח לקונסול והשאר ממשיכים.
+   זה בדיוק מה שהפיל את הגרסה הקודמת, שבה שגיאה אחת עצרה את כל מה
+   שבא אחריה, כולל טעינת האישורים והלוגו. */
+const BOOT = [];
+function step(name, fn){
+  try { fn(); BOOT.push(name); }
+  catch(e){ BOOT.push('✗ ' + name); console.error('[BHG] שלב אתחול נכשל: ' + name, e); }
+}
+step('logo',    ()=> { $('charidyImg').src = CHARIDY_LOGO; });
+step('presets', renderPresets);
+step('config',  applyCfg);
+step('store',   ()=> { const r = initStore(); if(r && r.catch) r.catch(e => console.error('[BHG] אחסון', e)); });
+step('admin',   ()=> { if(isAdminView()) initAdmin(); });
+step('render',  ()=> { render(); restart(); syncPanel(); });
+window.BHG_BOOT = BOOT;
+
+/* שגיאה בזמן ריצה מדווחת ולא מפילה את התצוגה */
+addEventListener('error', e => console.error('[BHG] שגיאת ריצה', e.message));
+addEventListener('unhandledrejection', e => console.error('[BHG] כשל אסינכרוני', e.reason));
+
+/* שומר: אם סבב נתונים נתקע באמצע, הדגל משוחרר והסבב הבא יוצא לדרך.
+   בלי זה תקלת רשת אחת הייתה עלולה להקפיא את העדכונים עד רענון ידני. */
+let WATCH_AT = 0;
+setInterval(()=>{
+  if(!TICKING){ WATCH_AT = 0; return; }
+  if(!WATCH_AT) WATCH_AT = Date.now();
+  else if(Date.now() - WATCH_AT > 60000){
+    console.warn('[BHG] סבב נתונים נתקע מעל דקה. משחרר וממשיך.');
+    TICKING = false; WATCH_AT = 0;
+  }
+}, 15000);
+
+/* בדיקה עצמית: מדווחת בקונסול אם חלק מהמסך לא נבנה כמו שצריך */
+window.BHG_SELFCHECK = function(){
+  const need = ['picker','confetti','spot','track','grandTotal','charidyImg','adm','cp'];
+  const miss = need.filter(id => !document.getElementById(id));
+  const fns  = ['render','pullLive','dataTick','setConfetti','addOffline','applyConfetti']
+                 .filter(f => typeof window[f] !== 'function' && typeof eval('typeof ' + f) !== 'function');
+  const ok = !miss.length && !BOOT.some(b => b.startsWith('✗'));
+  console[ok ? 'info' : 'error']('[BHG] בדיקה עצמית', {ok, boot: BOOT, missingElements: miss, missingFns: fns});
+  return {ok, boot: BOOT, missingElements: miss};
+};
 </script>
 </body>
 </html>
