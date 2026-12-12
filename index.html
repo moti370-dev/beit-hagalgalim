@@ -2979,7 +2979,9 @@ function blog(kind, msg){
                  v: isAdminView() ? 'ניהול' : 'תצוגה',
                  k: String(kind).slice(0,16), m: String(msg).slice(0,300) };
   console.info('[BHG]', line.k, line.m);
-  if(typeof isAudience === 'function' && isAudience()) return;
+  /* ממשק הניהול מדווח תמיד, גם כשהוא פתוח בטלפון, כי שם מתקבלות
+     ההחלטות. רק מכשיר של צופה מהקהל לא מדווח, כדי לא לבזבז מכסה. */
+  if(!isAdminView() && typeof isAudience === 'function' && isAudience()) return;
   LOGQ.push(line);
   if(LOGQ.length > 60) LOGQ = LOGQ.slice(-60);
 }
