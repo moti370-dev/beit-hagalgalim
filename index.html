@@ -1366,7 +1366,7 @@ function setLive(payload){
   if(!CFG.demo){
     data = LIVE;
     if(isAdminView()) renderAdmin();
-    else { index = 0; render(); restart(); syncPanel(); spotScan(true); }
+    else { render(); restart(); syncPanel(); spotScan(true); }
   }
   return true;
 }
@@ -1586,7 +1586,7 @@ function buildSlides(){
   const wantAll     = stacked ? MOBILE_PICK === 'all' : CFG.showAll;
   if(wantHouses){
     const colPages = chunk(V, cpp);
-    colPages.forEach((p,i)=> out.push({kind:'cols', items:p,
+    colPages.forEach((p,i)=> out.push({kind:'cols', items:p, key:'cols:'+i,
       label:`לפי בתים · ${i+1} מתוך ${colPages.length}`}));
   }
 
@@ -1601,21 +1601,30 @@ function buildSlides(){
     const pages = chunk(all, perPage);
     const suffix = ' · ' + SORT_LABEL[CFG.listSort];
     if(!pages.length){
-      out.push({kind:'list', items:[], offset:0, lc, label:'כל היעדים · אין יעדים להצגה'});
+      out.push({kind:'list', items:[], offset:0, lc, key:'list:0', label:'כל היעדים · אין יעדים להצגה'});
     } else {
-      pages.forEach((p,i)=> out.push({kind:'list', items:p, offset:i*perPage, lc,
+      pages.forEach((p,i)=> out.push({kind:'list', items:p, offset:i*perPage, lc, key:'list:'+i,
         label:`כל היעדים · ${i*perPage+1}–${i*perPage+p.length} מתוך ${all.length}` +
               (i===0 ? suffix : '') +
               (i===0 && th.hidden ? ` · ${th.hidden} מתחת לסף הוסתרו` : '')}));
     }
   }
-  if(!out.length) out.push({kind:'list', items:[], offset:0, lc:1, label:'אין בתים להצגה'});
+  if(!out.length) out.push({kind:'list', items:[], offset:0, lc:1, key:'empty', label:'אין בתים להצגה'});
   return out;
 }
 
 function render(){
   if(isStacked()) renderPicker();
+  /* הצופה נשאר על העמוד שהוא צופה בו. פרסום שגריר מממשק הניהול, או כל
+     עדכון נתונים אחר, בונה את המסכים מחדש; בלי השורות האלה המסך הגדול
+     היה קופץ בחזרה לעמוד הראשון בכל פעם, ונראה כאילו הסליידר משוגע. */
+  const prevKey = (slides[index] || {}).key;
   slides = buildSlides();
+  if(prevKey){
+    let i = slides.findIndex(s => s.key === prevKey);
+    if(i < 0) i = slides.findIndex(s => s.kind === prevKey.split(':')[0]);
+    if(i >= 0) index = i;
+  }
   if(index >= slides.length) index = 0;
 
   const stacked = isStacked();
@@ -1891,7 +1900,7 @@ function onApprovalChange(){
   const tag = $('admStore'); if(tag) tag.textContent = STORE.kind;
   data = currentData();
   if(isAdminView()) renderAdmin();
-  else { index = 0; render(); restart(); spotScan(true); applyConfetti(); }
+  else { render(); restart(); spotScan(true); applyConfetti(); }
 }
 
 async function setApproved(id, on){
@@ -2512,13 +2521,13 @@ if(!isAdminView()){
     if(e.key !== 'bhg.cfg14' || !e.newValue) return;
     try { CFG = Object.assign({}, DEFAULTS, JSON.parse(e.newValue)); } catch(err){ return; }
     AUTO_ROWS = null; fitTries = 0;
-    data = currentData(); applyCfg(); index = 0; render(); restart(); spotScan(false);
+    data = currentData(); applyCfg(); render(); restart(); spotScan(false);
   });
   if(CTL) CTL.onmessage = e => {
     if(e.data === 'spot') spotDemo();
     if(e.data === 'confetti-on'){  CONFETTI_ON = true;  applyConfetti(); }
     if(e.data === 'confetti-off'){ CONFETTI_ON = false; applyConfetti(); }
-    if(e.data === 'refresh'){ data = currentData(); index = 0; render(); restart(); spotScan(true); }
+    if(e.data === 'refresh'){ data = currentData(); render(); restart(); spotScan(true); }
   };
 }
 
