@@ -116,7 +116,7 @@
   --s:1.15;   /* מכפיל גודל טקסט, נכתב מהפאנל */
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
+html,body{height:100%;overflow-x:clip;overscroll-behavior-x:none}
 body{
   background:var(--navy-0);
   font-family:'Assistant',system-ui,'Segoe UI',Arial,sans-serif;
@@ -433,8 +433,9 @@ body{
 @container stage (max-width:620px){ .live{display:none} .stat-k{font-size:9px} }
 
 /* ---------------- מצב נייד: גלילה אנכית, הכל פרוס ---------------- */
-body.is-stacked{overflow:auto}
-.stage.is-stacked{height:auto;min-height:100dvh;overflow:visible;container-type:inline-size}
+body.is-stacked{overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
+/* overflow-x:clip: שכבות הרקע רחבות מהמסך, ובלי זה הדף נגרר לצדדים בנייד */
+.stage.is-stacked{height:auto;min-height:100dvh;overflow:visible;overflow-x:clip;max-width:100vw;container-type:inline-size}
 .stage.is-stacked .board{padding-bottom:var(--pad)}
 .stage.is-stacked .viewport{overflow:visible;direction:rtl}
 .stage.is-stacked .track{display:block;transform:none!important;transition:none}
@@ -462,7 +463,11 @@ body.is-stacked{overflow:auto}
 
 /* ---------------- ממשק הניהול (אותו קובץ, נתיב אחר) ---------------- */
 body.is-admin{overflow:auto;background:var(--navy-0)}
-body.is-admin .stage,body.is-admin .cp-btn,body.is-admin .cp,body.is-admin .fit-tag{display:none!important}
+body.is-admin .stage,body.is-admin .fit-tag{display:none!important}
+/* פאנל ההגדרות שייך למנהל בלבד: במסך התצוגה אין גלגל שיניים ואין פאנל.
+   פותחים אותו מממשק הניהול, וההגדרות עוברות למסך דרך localStorage. */
+.cp-btn{display:none!important}
+body:not(.is-admin) .cp{display:none!important}
 .adm{display:none;min-height:100dvh;padding:0 0 90px}
 body.is-admin .adm{display:block}
 .adm-top{position:sticky;top:0;z-index:20;padding:12px 14px 10px;
@@ -591,7 +596,10 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="adm-title">ממשק ניהול פרסום <span id="admStore">מקומי</span>
       <button id="admBack" style="margin-inline-start:auto;padding:6px 11px;border-radius:8px;cursor:pointer;
         font-family:inherit;font-size:12px;font-weight:700;background:rgba(var(--txt-rgb),.08);
-        border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)">למסך</button></div>
+        border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)">למסך</button>
+      <button id="admCfg" style="margin-inline-start:6px;padding:6px 11px;border-radius:8px;cursor:pointer;
+        font-family:inherit;font-size:12px;font-weight:800;background:var(--gold);
+        border:1px solid var(--gold);color:var(--on-acc)">&#9881; הגדרות תצוגה</button></div>
     <div class="adm-sum">
       <div class="adm-kpi k-wait"><b id="kWait">0</b><i>ממתינים לאישור</i></div>
       <div class="adm-kpi k-live"><b id="kLive">0</b><i>מפורסמים על המסך</i></div>
@@ -768,7 +776,7 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="cp-out" id="cpOut"></div>
   </div>
 
-  <div class="cp-actions">
+  <div class="cp-actions" style="display:none">
     <button id="cpAdmin" class="primary" style="background:var(--gold);color:var(--on-acc);border-color:var(--gold)">פתח ממשק ניהול</button>
   </div>
   <div class="cp-actions">
@@ -1790,6 +1798,7 @@ function initAdmin(){
     u.hash = ''; u.searchParams.delete('admin');
     location.href = u.pathname.replace(/\+$/,'') + u.search;
   });
+  $('admCfg').addEventListener('click', ()=>{ syncPanel(); $('cp').classList.toggle('is-open'); });
   $('admQ').addEventListener('input', renderAdmin);
   $('admFilter').addEventListener('click', function(){
     ADM_ONLY_WAIT = !ADM_ONLY_WAIT;
@@ -2081,6 +2090,7 @@ function commit(){
   saveCfg(); applyCfg(); syncPanel();
   index = 0; render(); restart();
   spotScan(false);
+  if(isAdminView()) renderAdmin();
 }
 
 function syncPanel(){
@@ -2119,7 +2129,9 @@ function syncPanel(){
     ? AUTO_ROWS + ' בפועל' : CFG.listRows + ' שורות';
   $('rHold').value = CFG.holdSec;    $('vHold').textContent = CFG.holdSec+' שנ׳';
   $('rSpot').value = CFG.spotSec;    $('vSpot').textContent = CFG.spotSec+' שנ׳';
-  $('cpAdminOpen').href = adminUrl(); $('cpAdminUrl').textContent = adminUrl();
+  { const adm = isAdminView(), u = adm ? displayUrl() : adminUrl();
+    $('cpAdminOpen').href = u; $('cpAdminUrl').textContent = u;
+    $('cpAdminOpen').textContent = adm ? 'פתח את מסך התצוגה' : 'פתח ממשק ניהול'; }
   $('rScale').value= CFG.s;          $('vScale').textContent= Math.round(CFG.s*100)+'%';
   $('rGap').value  = CFG.gap;        $('vGap').textContent  = CFG.gap+'px';
 
@@ -2230,7 +2242,20 @@ function spotDemo(){
                          : {name:'ישראל ישראלי', goal:18000, house:first ? first.title : 'בית הגלגלים'});
   spotNext();
 }
-const adminUrl = () => location.href.split('#')[0].split('?')[0] + '#admin';
+const displayUrl = () => location.href.split('#')[0].split('?')[0].replace(/admin\/?$/,'').replace(/\+$/,'');
+const adminUrl = () => displayUrl() + '#admin';
+/* ההגדרות נערכות בממשק הניהול ונשמרות ב-localStorage. מסך תצוגה שפתוח באותו
+   דפדפן קולט את השינוי מיד, בלי רענון. */
+let CTL = null; try { CTL = new BroadcastChannel('bhg.ctl'); } catch(e){}
+if(!isAdminView()){
+  addEventListener('storage', e => {
+    if(e.key !== 'bhg.cfg14' || !e.newValue) return;
+    try { CFG = Object.assign({}, DEFAULTS, JSON.parse(e.newValue)); } catch(err){ return; }
+    AUTO_ROWS = null; fitTries = 0;
+    data = currentData(); applyCfg(); index = 0; render(); restart(); spotScan(false);
+  });
+  if(CTL) CTL.onmessage = e => { if(e.data === 'spot') spotDemo(); };
+}
 
 /* ---- בתים: צבע ותמונת כותרת ---- */
 function shrinkImage(file, cb){
@@ -2308,9 +2333,10 @@ $('cpReset').addEventListener('click', ()=>{ CFG = Object.assign({}, DEFAULTS); 
 $('cpAdmin').addEventListener('click', ()=> window.open(adminUrl(), '_blank'));
 $('cpAdminCopy').addEventListener('click', function(){
   const done = ()=>{ this.textContent = 'הועתק'; setTimeout(()=> this.textContent = 'העתק קישור', 1500); };
-  (navigator.clipboard ? navigator.clipboard.writeText(adminUrl()) : Promise.reject()).then(done, ()=> prompt('העתק את הקישור', adminUrl()));
+  const u = $('cpAdminUrl').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(done, ()=> prompt('העתק את הקישור', u));
 });
-$('spotTest').addEventListener('click', spotDemo);
+$('spotTest').addEventListener('click', ()=>{ if(isAdminView()){ if(CTL) CTL.postMessage('spot'); } else spotDemo(); });
 
 let rzT;
 window.addEventListener('resize', ()=>{
