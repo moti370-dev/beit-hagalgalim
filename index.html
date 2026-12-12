@@ -511,8 +511,11 @@ body.is-admin .adm{display:block}
   font-size:13px;font-weight:700;background:rgba(var(--acc-rgb),.14);
   border:1px solid rgba(var(--acc-rgb),.32);color:var(--gold-lite)}
 .adm-tools button.on{background:var(--gold);color:var(--on-acc);border-color:var(--gold)}
-.adm-tools select{padding:9px 10px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;
-  background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.16);color:var(--txt)}
+/* רשימות נפתחות: חלונית הבחירה של מערכת ההפעלה לא יורשת את הצבעים של
+   הדף, ולכן הטקסט הלבן יצא לבן על לבן. צבע מפורש גם ל-select וגם ל-option. */
+.adm-tools select,.adm-off select{padding:9px 10px;border-radius:10px;font-family:inherit;font-size:13px;
+  font-weight:700;background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);color:#fff}
+select option,.adm-off select option,.adm-tools select option{background:#101a3d;color:#fff}
 /* רצועת הבתים: מראה בבירור מי מוצג על המסך הגדול ומאפשרת לכבות בלחיצה */
 .adm-houses{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .adm-hchip{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;cursor:pointer;
@@ -528,7 +531,7 @@ body.is-admin .adm{display:block}
   background:rgba(var(--acc-rgb),.07);border:1px solid rgba(var(--acc-rgb),.22)}
 .adm-off h5{margin:0 0 8px;font-size:12px;font-weight:800;color:var(--gold-lite)}
 .adm-off .f{display:flex;gap:6px;flex-wrap:wrap}
-.adm-off input,.adm-off select{padding:9px 10px;border-radius:9px;font-family:inherit;font-size:13px;
+.adm-off input{padding:9px 10px;border-radius:9px;font-family:inherit;font-size:13px;
   background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.16);color:var(--txt)}
 .adm-off .n{flex:2 1 150px;min-width:120px}.adm-off .h{flex:2 1 150px}.adm-off .g{flex:1 1 90px;min-width:84px}
 .adm-off button{padding:9px 16px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:13px;
@@ -1780,7 +1783,7 @@ setInterval(tick,1000); tick();
  *  לכל הממשקים אותה חתימה: load() / save(ids) / subscribe(cb).
  * ========================================================================== */
 
-const BHG_STORE_URL = '';   // ברירת מחדל. אפשר לדרוס עם ?store= בכתובת
+const BHG_STORE_URL = 'https://bhg-state.moti-370.workers.dev';   // אפשר לדרוס עם ?store= בכתובת
 
 /* כתובת השרת המשותף נקבעת לפי הסדר: פרמטר בכתובת, מה שנשמר במכשיר,
    ואז קבוע הקוד. כך אפשר לחבר מכשיר חדש בלי לגעת בקוד: נכנסים פעם אחת
@@ -1796,8 +1799,23 @@ function storeUrl(){
 }
 /* הסיסמה נשמרת רק במכשיר של המנהל ונשלחת בכותרת בכל כתיבה.
    היא לא נמצאת בקוד ולא בריפו, אלא רק כמשתנה סודי בשרת. */
-const adminKey    = () => { try { return localStorage.getItem('bhg.admin.key') || ''; } catch(e){ return ''; } };
-const setAdminKey = k  => { try { k ? localStorage.setItem('bhg.admin.key', k) : localStorage.removeItem('bhg.admin.key'); } catch(e){} };
+const KEY_TTL = 24 * 3600 * 1000;   // נשמרת ליממה, ואז נשאלת שוב
+function adminKey(){
+  try {
+    const raw = localStorage.getItem('bhg.admin.key');
+    if(!raw) return '';
+    if(raw.charAt(0) !== '{') return raw;              // פורמט ישן
+    const o = JSON.parse(raw);
+    if(!o.k || Date.now() - (o.at || 0) > KEY_TTL) return '';
+    return o.k;
+  } catch(e){ return ''; }
+}
+function setAdminKey(k){
+  try {
+    if(k) localStorage.setItem('bhg.admin.key', JSON.stringify({k, at: Date.now()}));
+    else  localStorage.removeItem('bhg.admin.key');
+  } catch(e){}
+}
 
 function isAdminView(){
   try {
@@ -2022,7 +2040,8 @@ function renderAdminHouses(){
   const sel = $('offHouse');
   if(sel && sel.dataset.n !== String(data.length)){
     sel.dataset.n = String(data.length);
-    sel.innerHTML = data.map(c => '<option>' + esc(c.title) + '</option>').join('');
+    sel.innerHTML = data.filter(c => c.title && c.title.trim())
+      .map(c => '<option value="' + esc(c.title) + '">' + esc(c.title) + '</option>').join('');
   }
 }
 
