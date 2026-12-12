@@ -575,17 +575,15 @@ body.is-admin .adm{display:block}
 .adm-drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:45;width:min(370px,92vw);
   display:flex;flex-direction:column;background:var(--navy-0);
   border-inline-end:1px solid rgba(var(--txt-rgb),.16);box-shadow:18px 0 50px rgba(0,0,0,.5);
-  transform:translateX(-102%);transition:transform .28s cubic-bezier(.65,.02,.2,1)}
-.adm-drawer.is-on{transform:none}
+  transform:translateX(102%);transition:transform .28s cubic-bezier(.65,.02,.2,1);
+  visibility:hidden}
+.adm-drawer.is-on{transform:none;visibility:visible}
 .adm-drawer-h{display:flex;align-items:center;gap:10px;padding:14px 16px;
   border-bottom:1px solid rgba(var(--txt-rgb),.12);font-size:15px;font-weight:800;color:var(--gold)}
 .adm-drawer-h button{margin-inline-start:auto;width:32px;height:32px;border-radius:9px;cursor:pointer;
   font-size:19px;line-height:1;background:rgba(var(--txt-rgb),.08);
   border:1px solid rgba(var(--txt-rgb),.18);color:var(--txt)}
 .adm-drawer-b{flex:1 1 auto;overflow:auto;padding:12px 16px 24px}
-.adm-drawer .adm-tools{flex-direction:column;align-items:stretch}
-.adm-drawer .adm-tools button,.adm-drawer .adm-tools input{width:100%;text-align:center;flex:none}
-.adm-drawer .adm-tools input[type=search]{text-align:start}
 .adm-scrim{position:fixed;inset:0;z-index:44;display:none;background:rgba(0,0,0,.5)}
 .adm-scrim.is-on{display:block}
 .adm-hold{margin-top:12px;padding:11px;border-radius:12px;
@@ -658,6 +656,10 @@ body.is-admin .adm{display:block}
 .adm-tools select,.adm-off select{padding:9px 10px;border-radius:10px;font-family:inherit;font-size:13px;
   font-weight:700;background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);color:#fff}
 select option,.adm-off select option,.adm-tools select option{background:#101a3d;color:#fff}
+.adm-drawer .adm-tools{flex-direction:column;align-items:stretch;margin-top:0}
+.adm-drawer .adm-tools button,
+.adm-drawer .adm-tools input[type=search]{width:100%;flex:0 0 auto}
+.adm-drawer .adm-tools button{text-align:center}
 /* חלון: בנייד אין מקום לפרוש הכול על המסך, ולכן הגדרות שנוגעים בהן
    פעם אחת באירוע יושבות בחלון שנפתח בלחיצה. */
 .mdl{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;
