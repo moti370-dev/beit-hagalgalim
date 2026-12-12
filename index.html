@@ -375,7 +375,7 @@ body{
 .ctr b{font-weight:800}
 .ok{color:#6EE7A8}.warn{color:#FFC866}.bad{color:#FF8A8A}
 .houses{display:flex;flex-direction:column;gap:6px;margin-top:4px}
-.house-row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;
+.house-row{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:8px;
   padding:6px 8px;border-radius:9px;background:rgba(var(--txt-rgb),.05);
   border:1px solid rgba(var(--txt-rgb),.1)}
 .house-row>span{font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -383,6 +383,43 @@ body{
 .house-row .mini{padding:4px 9px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
   background:rgba(var(--acc-rgb),.14);border:1px solid rgba(var(--acc-rgb),.3);color:var(--gold-lite)}
 .house-row img{width:34px;height:20px;object-fit:contain;border-radius:4px;background:rgba(var(--txt-rgb),.1)}
+/* ===== מופע פרסום: מסגרת שמציגה שם וסכום של שגריר שפורסם זה עתה =====
+   צבעי המסגרת נגזרים מצבע הבית (--house). כשכרטיס הבית מוצג, המופע יושב
+   בתוכו מתחת ל"סך היעדים". אחרת הוא צף במרכז הבמה. */
+.spot{position:absolute;z-index:40;pointer-events:none;display:none;container-type:size}
+.spot.is-on{display:block}
+.spot--float{left:50%;top:50%;width:max(34cqw,min(520px,92cqw));height:max(26cqh,190px);transform:translate(-50%,-50%)}
+.stage.is-stacked .spot--float{position:fixed;width:90vw;height:max(30vh,190px)}
+.spot-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:7cqh 6cqw;text-align:center;border-radius:22px;overflow:hidden;
+  background:
+    radial-gradient(120% 130% at 50% 0%,rgba(var(--house-rgb),.42),rgba(var(--house-rgb),.12) 55%,transparent 82%),
+    linear-gradient(180deg,rgb(var(--bg-rgb)),rgb(var(--bg-rgb)));
+  border:2px solid var(--house);
+  box-shadow:0 0 0 4px rgba(var(--bg-rgb),.9),0 0 0 6px rgba(var(--house-rgb),.45),
+    inset 0 1px 0 rgba(255,255,255,.22),0 26px 70px rgba(0,0,0,.65),0 0 90px rgba(var(--house-rgb),.5);
+  animation:spotIn .6s cubic-bezier(.2,1.35,.4,1) both}
+.spot-in::before{content:'';position:absolute;inset:8px;border-radius:15px;pointer-events:none;
+  border:1px solid rgba(var(--house-rgb),.6);box-shadow:inset 0 0 26px rgba(var(--house-rgb),.16)}
+.spot-in::after{content:'';position:absolute;top:0;bottom:0;width:38%;left:-45%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.2),transparent);
+  animation:spotShine 1.5s .3s ease-out both}
+.spot.is-out .spot-in{animation:spotOut .4s ease both}
+.spot-tx{position:relative;display:flex;flex-direction:column;align-items:center;gap:2.5cqh;width:100%;min-width:0}
+.spot-house{position:relative;font-size:calc(min(4.6cqw,8cqh)*var(--k,1));font-weight:700;letter-spacing:.04em;color:var(--house)}
+.spot-name{position:relative;font-size:calc(min(12cqw,27cqh)*var(--k,1));font-weight:800;line-height:1.06;
+  color:rgb(var(--txt-rgb));text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.spot-goal{position:relative;display:flex;align-items:baseline;gap:.25em;direction:ltr;
+  font-size:calc(min(10cqw,21cqh)*var(--k,1));font-weight:800;line-height:1;color:var(--house);
+  text-shadow:0 0 26px rgba(var(--house-rgb),.55)}
+.spot-goal .cur{font-size:.6em}
+@keyframes spotIn{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+@keyframes spotOut{to{opacity:0;transform:scale(1.06)}}
+@keyframes spotShine{to{left:120%}}
+.house-row.is-off{opacity:.5}
+.house-row .sw{flex:none}
+.cp-link{display:block;margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11px;direction:ltr;text-align:left;
+  word-break:break-all;color:var(--gold-lite);background:rgba(var(--txt-rgb),.06);border:1px solid rgba(var(--txt-rgb),.12)}
 .cp details{margin-top:4px}
 .cp summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ice);padding:6px 0}
 .cp details p,.cp details li{font-size:11.5px;line-height:1.6;color:rgba(var(--txt-rgb),.72)}
@@ -538,6 +575,7 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="viewport" id="viewport"><div class="track" id="track"></div></div>
   </main>
 
+  <div class="spot" id="spot" aria-live="polite"></div>
   <nav class="pager" id="pager" aria-label="דפדוף בין התצוגות">
     <button class="pager-btn" id="next" aria-label="הבא">‹</button>
     <div class="dots" id="dots"></div>
@@ -632,9 +670,24 @@ body.is-fit{background:#000;overflow:hidden}
   </div>
 
   <div class="cp-grp">
-    <h4>סף יעד</h4>
+    <h4>אישור פרסום</h4>
     <div class="cp-row"><span>אישור פרסום ידני<br><small style="color:rgba(var(--txt-rgb),.4)">רק מאושרים מופיעים</small></span>
       <div class="sw" id="swApproval" role="switch"></div></div>
+    <div class="cp-actions" style="margin-top:8px">
+      <a id="cpAdminOpen" target="_blank" rel="noopener" class="cp-btn-a"
+         style="flex:1;text-align:center;text-decoration:none;padding:9px 10px;border-radius:9px;font-weight:800;font-size:13px;background:var(--gold);color:var(--on-acc)">פתח ממשק ניהול</a>
+      <button id="cpAdminCopy">העתק קישור</button>
+    </div>
+    <code class="cp-link" id="cpAdminUrl"></code>
+  </div>
+
+  <div class="cp-grp">
+    <h4>מופע פרסום</h4>
+    <div class="cp-row"><span>הצג שם וסכום בגדול<br><small style="color:rgba(var(--txt-rgb),.4)">ברגע שמישהו מתפרסם</small></span>
+      <div class="sw" id="swSpot" role="switch"></div></div>
+    <div class="cp-row"><span>משך המופע</span>
+      <input type="range" id="rSpot" min="1" max="15" step="1"><span class="cp-val" id="vSpot"></span></div>
+    <div class="cp-actions" style="margin-top:8px"><button id="spotTest">הצג דוגמה</button></div>
   </div>
 
   <div class="cp-grp">
@@ -682,7 +735,7 @@ body.is-fit{background:#000;overflow:hidden}
   </div>
 
   <div class="cp-grp">
-    <h4>בתים: צבע ותמונת כותרת</h4>
+    <h4>בתים: הצגה, צבע ותמונת כותרת</h4>
     <div class="houses" id="housesBox"></div>
     <div class="cp-actions"><button id="housesReset">אפס צבעים ותמונות</button></div>
   </div>
@@ -1061,6 +1114,9 @@ const DEFAULTS = {
   acc2      : '#8FD3F5',   // צבע משני לצ׳יפים
   houseColors: {},   // { "שם הבית": "#hex" }. ריק = צבע אוטומטי
   houseImages: {},   // { "שם הבית": "data:image/..." }
+  houseHidden: {},   // { "שם הבית": true } = הבית לא מופיע במסך כלל ולא נספר
+  spot      : true,  // מופע פרסום: שם וסכום בגדול כשמישהו מתפרסם
+  spotSec   : 3,     // כמה שניות המופע נשאר
   demo      : false  // true = נתוני הדגמה. בייצור false
 };
 let CFG = Object.assign({}, DEFAULTS);
@@ -1122,6 +1178,8 @@ const rgbTriple  = h => hex2rgb(h).map(Math.round).join(',');
 const onHouse    = h => contrast(hex2rgb(h),[0,0,0]) >= contrast(hex2rgb(h),[255,255,255]) ? '#0A0A0F' : '#FFFFFF';
 const houseVars  = h => `--house:${h};--house-rgb:${rgbTriple(h)};--on-house:${onHouse(h)}`;
 const houseImage = t => CFG.houseImages[t] || null;
+/* בתים שכובו בפאנל לא מוצגים ולא נספרים בכותרת. ממשק הניהול ממשיך לראות את כולם. */
+const vis = () => data.filter(c => !(CFG.houseHidden || {})[c.title]);
 
 let AUTO_ROWS = null;          // מספר שורות מוקטן, מחושב אם הטקסט לא נכנס
 let fitTries  = 0;
@@ -1186,7 +1244,7 @@ function setLive(payload){
   if(!CFG.demo){
     data = LIVE;
     if(isAdminView()) renderAdmin();
-    else { index = 0; render(); restart(); syncPanel(); }
+    else { index = 0; render(); restart(); syncPanel(); spotScan(true); }
   }
   return true;
 }
@@ -1324,7 +1382,7 @@ function cardHTML(c){
   }
 
   const col = houseColor(c.title), img = houseImage(c.title) || c.image;
-  return `<article class="card${listed?'':' card--empty'}" style="${houseVars(col)}">
+  return `<article class="card${listed?'':' card--empty'}" data-house="${esc(c.title)}" style="${houseVars(col)}">
     ${img ? `<img class="card-img" src="${img}" alt="">` : ''}
     <h2 class="card-title">${esc(c.title)}</h2>
     <div class="card-meta">
@@ -1356,12 +1414,13 @@ function listRowHTML(a, i, offset, newestId){
 function buildSlides(){
   const out=[];
   const stacked = isStacked();
-  buildHouseColors(data);
-  const cpp = stacked ? Math.max(1, data.length) : colsPerPage();
+  buildHouseColors(data);   /* על כל הבתים, כדי שצבע לא יזוז כשמכבים בית */
+  const V = vis();
+  const cpp = stacked ? Math.max(1, V.length) : colsPerPage();
   document.documentElement.style.setProperty('--cols', stacked ? 1 : cpp);
 
   if(CFG.showHouses || !CFG.showAll){
-    const colPages = chunk(data, cpp);
+    const colPages = chunk(V, cpp);
     colPages.forEach((p,i)=> out.push({kind:'cols', items:p,
       label:`לפי בתים · ${i+1} מתוך ${colPages.length}`}));
   }
@@ -1369,7 +1428,7 @@ function buildSlides(){
   if(CFG.showAll){
     const lc = stacked ? 1 : listCols();
     const perPage = stacked ? 1e6 : lc * effRows();
-    const raw = allGoals(data);
+    const raw = allGoals(V);
     const newest = raw.slice().sort(cmpNew)[0];
     NEWEST_ID = newest ? keyOf(newest) : null;
     const th  = applyThreshold(raw);
@@ -1385,6 +1444,7 @@ function buildSlides(){
               (i===0 && th.hidden ? ` · ${th.hidden} מתחת לסף הוסתרו` : '')}));
     }
   }
+  if(!out.length) out.push({kind:'list', items:[], offset:0, lc:1, label:'אין בתים להצגה'});
   return out;
 }
 
@@ -1405,7 +1465,7 @@ function render(){
     `<button class="dot${s.kind==='list'?' dot--list':''}" data-i="${i}" aria-label="עמוד ${i+1}"><span></span></button>`).join('');
   $('dots').querySelectorAll('.dot').forEach(d=> d.addEventListener('click',()=>go(+d.dataset.i,true)));
 
-  const t = totals(data);
+  const t = totals(vis());
   countUp($('grandTotal'), t.grand, 900);
   countUp($('statListed'), t.listed, 700);
   countUp($('statGoals'),  t.withGoal, 700);
@@ -1634,13 +1694,14 @@ async function initStore(){
     if(!done) APPROVED = await STORE.load();
   }
   STORE.subscribe(set => { APPROVED = set; onApprovalChange(); });
+  STORE_READY = true;
   onApprovalChange();
 }
 
 function onApprovalChange(){
   const tag = $('admStore'); if(tag) tag.textContent = STORE.kind;
   if(isAdminView()) renderAdmin();
-  else { index = 0; render(); restart(); }
+  else { index = 0; render(); restart(); spotScan(true); }
 }
 
 async function setApproved(id, on){
@@ -2007,9 +2068,10 @@ seg('segListCols','listCols',  Number);
 range('rCard','vCard','cardTarget', v=>v+'px', Number);
 range('rRows','vRows','listRows',   v=>v+' שורות', Number);
 range('rHold','vHold','holdSec',    v=>v+' שנ׳', Number);
+range('rSpot','vSpot','spotSec',    v=>v+' שנ׳', Number);
 range('rScale','vScale','s',        v=>Math.round(v*100)+'%', Number);
 range('rGap','vGap','gap',          v=>v+'px', Number);
-['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swApproval:approval']
+['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swApproval:approval','swSpot:spot']
   .forEach(pair=>{ const [id,key]=pair.split(':'); sw(id,key); });
 
 function commit(){
@@ -2018,6 +2080,7 @@ function commit(){
   data = currentData();
   saveCfg(); applyCfg(); syncPanel();
   index = 0; render(); restart();
+  spotScan(false);
 }
 
 function syncPanel(){
@@ -2055,18 +2118,20 @@ function syncPanel(){
   $('vRows').textContent = (AUTO_ROWS && AUTO_ROWS < CFG.listRows)
     ? AUTO_ROWS + ' בפועל' : CFG.listRows + ' שורות';
   $('rHold').value = CFG.holdSec;    $('vHold').textContent = CFG.holdSec+' שנ׳';
+  $('rSpot').value = CFG.spotSec;    $('vSpot').textContent = CFG.spotSec+' שנ׳';
+  $('cpAdminOpen').href = adminUrl(); $('cpAdminUrl').textContent = adminUrl();
   $('rScale').value= CFG.s;          $('vScale').textContent= Math.round(CFG.s*100)+'%';
   $('rGap').value  = CFG.gap;        $('vGap').textContent  = CFG.gap+'px';
 
   [['swAuto','auto'],['swAnim','animate'],['swMarq','marquee'],
-   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swApproval','approval']]
+   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swApproval','approval'],['swSpot','spot']]
     .forEach(([id,key])=> $(id).classList.toggle('is-on', !!CFG[key]));
 
-  const thAll = applyThreshold(allGoals(data));
+  const thAll = applyThreshold(allGoals(vis()));
   const all   = thAll.rows;
-  const t     = totals(data);
+  const t     = totals(vis());
   const cpp   = colsPerPage();
-  const hPg   = Math.max(1, Math.ceil(data.length / cpp));
+  const hPg   = Math.max(1, Math.ceil(vis().length / cpp));
   const per   = CFG.listCols * effRows();
   const lPg   = Math.max(1, Math.ceil(all.length / per));
   const cycle = (CFG.showHouses?hPg:0) + (CFG.showAll?lPg:0);
@@ -2082,6 +2147,90 @@ function syncPanel(){
         ? `<b>${thAll.hidden}</b> יעדים מתחת לסף מוסתרים`
         : `מעל הסף ראשונים, מתחת לסף בתחתית`));
 }
+
+
+/* ======================= מופע פרסום =======================
+   משווים את רשימת המוצגים הנוכחית לקודמת. מי שנוסף (אושר בממשק הניהול, או
+   נכנס אוטומטית כשהאישור הידני כבוי) מקבל מופע של CFG.spotSec שניות.
+   הטעינה הראשונה ושינוי הגדרות רק מעדכנים את קו הבסיס ולא מפעילים מופע.
+   פרסום גורף מציג עד 5 ראשונים כדי לא לחסום את המסך לדקות. */
+let SPOT_SEEN = null, SPOT_Q = [], SPOT_BUSY = false, STORE_READY = false;
+const SPOT_MAX_BATCH = 5;
+function spotVisible(){
+  const m = new Map();
+  vis().forEach(c => c.ambassadors.forEach(a => {
+    if(a.goal > 0 && isPublished(a) && !(CFG.threshMode === 'only' && a.goal < CFG.threshold))
+      m.set(String(a.id), {name:a.name, goal:a.goal, house:c.title});
+  }));
+  return m;
+}
+function spotScan(announce){
+  if(isAdminView()) return;
+  if(CFG.approval && !STORE_READY) return;
+  if(!CFG.demo && !LAST_OK) return;
+  const now = spotVisible();
+  if(SPOT_SEEN && announce && CFG.spot){
+    const fresh = [...now].filter(([id]) => !SPOT_SEEN.has(id)).map(([,v]) => v);
+    SPOT_Q.push(...fresh.slice(0, SPOT_MAX_BATCH));
+    spotNext();
+  }
+  SPOT_SEEN = new Set(now.keys());
+}
+function spotPlace(el, house){
+  const stage = document.querySelector('.stage');
+  el.classList.remove('spot--float');
+  el.style.left = el.style.top = el.style.width = el.style.height = '';
+  let card = null;
+  if(!isStacked()){
+    const slide = $('track').children[index];
+    if(slide) card = [...slide.querySelectorAll('.card')].find(c => c.dataset.house === house) || null;
+  }
+  if(!card){ el.classList.add('spot--float'); return; }
+  const sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth || 1;
+  const cr = card.getBoundingClientRect();
+  const anchor = card.querySelector('.rows-wrap, .empty') || card;
+  const ar = anchor.getBoundingClientRect();
+  const H = sr.height / k, inset = cr.width / k * .04;
+  const h = Math.max(150, Math.min(H * .24, (cr.bottom - ar.top) / k - inset));
+  el.style.left   = ((cr.left - sr.left) / k + inset) + 'px';
+  el.style.width  = (cr.width / k - inset * 2) + 'px';
+  el.style.top    = ((ar.top - sr.top) / k + 4) + 'px';
+  el.style.height = h + 'px';
+}
+function spotNext(){
+  if(SPOT_BUSY || !SPOT_Q.length) return;
+  SPOT_BUSY = true;
+  const p = SPOT_Q.shift(), el = $('spot');
+  el.setAttribute('style', houseVars(houseColor(p.house)));
+  el.style.setProperty('--k', 1);
+  el.innerHTML = `<div class="spot-in"><div class="spot-tx">
+    <span class="spot-house">${esc(p.house)}</span>
+    <span class="spot-name">${esc(p.name)}</span>
+    <span class="spot-goal"><span class="num">${nf.format(p.goal)}</span><span class="cur">₪</span></span>
+  </div></div>`;
+  spotPlace(el, p.house);
+  el.classList.remove('is-out'); el.classList.add('is-on');
+  /* הטקסט לא נחתך: מקטינים את הגופן עד שהכול נכנס במסגרת */
+  const box = el.firstElementChild, tx = box.firstElementChild;
+  const cs = getComputedStyle(box);
+  const maxH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let kf = 1;
+  while(kf > .4 && (tx.offsetHeight > maxH || tx.scrollWidth > tx.clientWidth + 1)){
+    kf -= .06; el.style.setProperty('--k', kf.toFixed(2));
+  }
+  setTimeout(() => {
+    el.classList.add('is-out');
+    setTimeout(() => { el.classList.remove('is-on','is-out'); SPOT_BUSY = false; spotNext(); }, 420);
+  }, Math.max(1, CFG.spotSec) * 1000);
+}
+function spotDemo(){
+  const all = [...spotVisible().values()];
+  const first = vis()[0] || data[0];
+  SPOT_Q.push(all.length ? all[Math.floor(Math.random() * all.length)]
+                         : {name:'ישראל ישראלי', goal:18000, house:first ? first.title : 'בית הגלגלים'});
+  spotNext();
+}
+const adminUrl = () => location.href.split('#')[0].split('?')[0] + '#admin';
 
 /* ---- בתים: צבע ותמונת כותרת ---- */
 function shrinkImage(file, cb){
@@ -2105,10 +2254,13 @@ function renderHouses(){
   const box = $('housesBox');
   box.innerHTML = data.map((c,i)=>{
     const col = houseColor(c.title), im = houseImage(c.title);
-    return `<div class="house-row">
+    const off = !!(CFG.houseHidden || {})[c.title];
+    return `<div class="house-row${off?' is-off':''}">
+      <div class="sw hs${off?'':' is-on'}" role="switch" data-t="${esc(c.title)}"
+           title="${off?'הבית מוסתר מהמסך':'הבית מוצג במסך'}"></div>
       <input type="color" value="${col}" data-t="${esc(c.title)}" class="hc">
       <span title="${esc(c.title)}">${esc(c.title)}</span>
-      ${im ? `<img src="${im}" alt="">` : '<span style="opacity:.35;font-size:10px">אין תמונה</span>'}
+      ${im ? `<img src="${im}" alt="">` : '<span></span>'}
       <span style="display:flex;gap:4px">
         <button class="mini hi" data-t="${esc(c.title)}">${im ? 'החלף' : 'תמונה'}</button>
         ${im ? `<button class="mini hd" data-t="${esc(c.title)}"
@@ -2120,6 +2272,12 @@ function renderHouses(){
 
   box.querySelectorAll('.hc').forEach(el=> el.addEventListener('input', ()=>{
     CFG.houseColors[el.dataset.t] = el.value; commit();
+  }));
+  box.querySelectorAll('.hs').forEach(el=> el.addEventListener('click', ()=>{
+    CFG.houseHidden = CFG.houseHidden || {};
+    if(CFG.houseHidden[el.dataset.t]) delete CFG.houseHidden[el.dataset.t];
+    else CFG.houseHidden[el.dataset.t] = true;
+    commit();
   }));
   box.querySelectorAll('.hd').forEach(el=> el.addEventListener('click', ()=>{
     delete CFG.houseImages[el.dataset.t]; commit();
@@ -2147,7 +2305,12 @@ $('cpCopy').addEventListener('click', function(){
   if(navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done); else done();
 });
 $('cpReset').addEventListener('click', ()=>{ CFG = Object.assign({}, DEFAULTS); commit(); });
-$('cpAdmin').addEventListener('click', ()=>{ location.hash = '#admin'; location.reload(); });
+$('cpAdmin').addEventListener('click', ()=> window.open(adminUrl(), '_blank'));
+$('cpAdminCopy').addEventListener('click', function(){
+  const done = ()=>{ this.textContent = 'הועתק'; setTimeout(()=> this.textContent = 'העתק קישור', 1500); };
+  (navigator.clipboard ? navigator.clipboard.writeText(adminUrl()) : Promise.reject()).then(done, ()=> prompt('העתק את הקישור', adminUrl()));
+});
+$('spotTest').addEventListener('click', spotDemo);
 
 let rzT;
 window.addEventListener('resize', ()=>{
