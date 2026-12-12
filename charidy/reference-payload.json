@@ -10,34 +10,52 @@
       "image": null,
       "ambassadors": [
         {
-          "id": 1700023,
-          "name": "מעגל התקווה",
-          "goal": 0,
-          "createdAt": null
-        },
-        {
-          "id": 1700051,
+          "id": 1700031,
           "name": "צוות הוועד",
-          "goal": 12000,
-          "createdAt": "2026-12-13T09:11:00.000Z"
+          "goal": 16000,
+          "createdAt": "2026-12-13T09:10:00.000Z",
+          "cats": [
+            {
+              "title": "עלות יום טיול נגיש לקבוצה שלמה",
+              "price": 5000,
+              "count": 2,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            },
+            {
+              "title": "עלות חוגים ופעילויות פנאי למשתתף אחד",
+              "price": 3000,
+              "count": 2,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            }
+          ]
         },
         {
-          "id": 1700057,
-          "name": "צוות הוועד",
-          "goal": 0,
-          "createdAt": null
-        },
-        {
-          "id": 1700094,
-          "name": "משפחת לוי",
-          "goal": 0,
-          "createdAt": null
-        },
-        {
-          "id": 1700120,
+          "id": 1700046,
           "name": "מתנדבי הצפון",
-          "goal": 5000,
-          "createdAt": "2026-12-13T09:14:00.000Z"
+          "goal": 12000,
+          "createdAt": "2026-12-13T09:11:00.000Z",
+          "cats": []
+        },
+        {
+          "id": 1700060,
+          "name": "משפחת לוי",
+          "goal": 12000,
+          "createdAt": "2026-12-13T09:12:00.000Z",
+          "cats": []
+        },
+        {
+          "id": 1700082,
+          "name": "חוג ההורים",
+          "goal": 0,
+          "createdAt": null,
+          "cats": []
+        },
+        {
+          "id": 1700119,
+          "name": "שכנים מהשכונה",
+          "goal": 12000,
+          "createdAt": "2026-12-13T09:14:00.000Z",
+          "cats": []
         }
       ]
     },
@@ -48,34 +66,72 @@
       "image": null,
       "ambassadors": [
         {
-          "id": 1700126,
-          "name": "קבוצת הבוגרים",
-          "goal": 5000,
-          "createdAt": "2026-12-13T09:10:00.000Z"
+          "id": 1700150,
+          "name": "צוות הוועד",
+          "goal": 13000,
+          "createdAt": "2026-12-13T09:10:00.000Z",
+          "cats": [
+            {
+              "title": "עלות שנתית להסעות נגישות לחניך אחד לאורך השנה",
+              "price": 5000,
+              "count": 2,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            },
+            {
+              "title": "עלות מחנה נגיש לחניך אחד",
+              "price": 3000,
+              "count": 1,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            }
+          ]
         },
         {
-          "id": 1700142,
+          "id": 1700156,
           "name": "צוות הוועד",
           "goal": 0,
-          "createdAt": null
+          "createdAt": null,
+          "cats": []
         },
         {
-          "id": 1700150,
-          "name": "מתנדבי הצפון",
-          "goal": 3500,
-          "createdAt": "2026-12-13T09:12:00.000Z"
+          "id": 1700174,
+          "name": "חוג ההורים",
+          "goal": 8000,
+          "createdAt": "2026-12-13T09:12:00.000Z",
+          "cats": [
+            {
+              "title": "עלות מחנה נגיש לחניך אחד",
+              "price": 3000,
+              "count": 1,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            },
+            {
+              "title": "עלות יום טיול נגיש לקבוצה שלמה",
+              "price": 5000,
+              "count": 1,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            }
+          ]
         },
         {
-          "id": 1700179,
+          "id": 1700214,
           "name": "קבוצת הבוגרים",
           "goal": 0,
-          "createdAt": null
+          "createdAt": null,
+          "cats": []
         },
         {
-          "id": 1700197,
-          "name": "מתנדבי הצפון",
-          "goal": 0,
-          "createdAt": null
+          "id": 1700235,
+          "name": "חוג ההורים",
+          "goal": 6000,
+          "createdAt": "2026-12-13T09:14:00.000Z",
+          "cats": [
+            {
+              "title": "עלות מחנה נגיש לחניך אחד",
+              "price": 3000,
+              "count": 2,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            }
+          ]
         }
       ]
     },
@@ -86,34 +142,46 @@
       "image": null,
       "ambassadors": [
         {
-          "id": 1700235,
-          "name": "שכנים מהשכונה",
-          "goal": 3500,
-          "createdAt": "2026-12-13T09:10:00.000Z"
-        },
-        {
-          "id": 1700241,
-          "name": "שכנים מהשכונה",
-          "goal": 18000,
-          "createdAt": "2026-12-13T09:11:00.000Z"
-        },
-        {
-          "id": 1700280,
-          "name": "מעגל התקווה",
-          "goal": 0,
-          "createdAt": null
-        },
-        {
-          "id": 1700297,
-          "name": "משפחת לוי",
-          "goal": 12000,
-          "createdAt": "2026-12-13T09:13:00.000Z"
-        },
-        {
-          "id": 1700337,
+          "id": 1700243,
           "name": "מתנדבי הצפון",
+          "goal": 3500,
+          "createdAt": "2026-12-13T09:10:00.000Z",
+          "cats": [
+            {
+              "title": "עלות סדנת חוויה מתגלגלת אחת",
+              "price": 3500,
+              "count": 1,
+              "image": "https://d1rldgejpmh72n.cloudfront.net/images/loginid264807/example_icon.png"
+            }
+          ]
+        },
+        {
+          "id": 1700281,
+          "name": "מעגל התקווה",
+          "goal": 1800,
+          "createdAt": "2026-12-13T09:11:00.000Z",
+          "cats": []
+        },
+        {
+          "id": 1700304,
+          "name": "מתנדבי הצפון",
+          "goal": 1800,
+          "createdAt": "2026-12-13T09:12:00.000Z",
+          "cats": []
+        },
+        {
+          "id": 1700308,
+          "name": "צוות הוועד",
           "goal": 0,
-          "createdAt": null
+          "createdAt": null,
+          "cats": []
+        },
+        {
+          "id": 1700336,
+          "name": "שכנים מהשכונה",
+          "goal": 1800,
+          "createdAt": "2026-12-13T09:14:00.000Z",
+          "cats": []
         }
       ]
     }
