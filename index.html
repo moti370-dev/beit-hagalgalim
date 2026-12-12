@@ -464,10 +464,11 @@ body.is-stacked{overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
 /* ---------------- ממשק הניהול (אותו קובץ, נתיב אחר) ---------------- */
 body.is-admin{overflow:auto;background:var(--navy-0)}
 body.is-admin .stage,body.is-admin .fit-tag{display:none!important}
-/* פאנל ההגדרות שייך למנהל בלבד: במסך התצוגה אין גלגל שיניים ואין פאנל.
-   פותחים אותו מממשק הניהול, וההגדרות עוברות למסך דרך localStorage. */
-.cp-btn{display:none!important}
-body:not(.is-admin) .cp{display:none!important}
+/* הפאנל זמין גם במסך התצוגה וגם מתוך ממשק הניהול.
+   בנייד אין גלגל שיניים: הצופה מהקהל לא צריך הגדרות, והכפתור רק מפריע. */
+body.is-admin .cp-btn{display:none!important}
+body.is-stacked .cp-btn{display:none!important}
+body.is-stacked .cp{display:none!important}
 .adm{display:none;min-height:100dvh;padding:0 0 90px}
 body.is-admin .adm{display:block}
 .adm-top{position:sticky;top:0;z-index:20;padding:12px 14px 10px;
@@ -776,8 +777,9 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="cp-out" id="cpOut"></div>
   </div>
 
-  <div class="cp-actions" style="display:none">
+  <div class="cp-actions">
     <button id="cpAdmin" class="primary" style="background:var(--gold);color:var(--on-acc);border-color:var(--gold)">פתח ממשק ניהול</button>
+    <!-- אותו כפתור כמו בקבוצת "אישור פרסום": במסך התצוגה פותח את הניהול, בניהול פותח את המסך -->
   </div>
   <div class="cp-actions">
     <button id="cpCopy">העתק הגדרות</button>
@@ -2129,9 +2131,9 @@ function syncPanel(){
     ? AUTO_ROWS + ' בפועל' : CFG.listRows + ' שורות';
   $('rHold').value = CFG.holdSec;    $('vHold').textContent = CFG.holdSec+' שנ׳';
   $('rSpot').value = CFG.spotSec;    $('vSpot').textContent = CFG.spotSec+' שנ׳';
-  { const adm = isAdminView(), u = adm ? displayUrl() : adminUrl();
+  { const adm = isAdminView(), u = adm ? displayUrl() : adminUrl(), lbl = adm ? 'פתח את מסך התצוגה' : 'פתח ממשק ניהול';
     $('cpAdminOpen').href = u; $('cpAdminUrl').textContent = u;
-    $('cpAdminOpen').textContent = adm ? 'פתח את מסך התצוגה' : 'פתח ממשק ניהול'; }
+    $('cpAdminOpen').textContent = lbl; $('cpAdmin').textContent = lbl; }
   $('rScale').value= CFG.s;          $('vScale').textContent= Math.round(CFG.s*100)+'%';
   $('rGap').value  = CFG.gap;        $('vGap').textContent  = CFG.gap+'px';
 
@@ -2330,7 +2332,7 @@ $('cpCopy').addEventListener('click', function(){
   if(navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done); else done();
 });
 $('cpReset').addEventListener('click', ()=>{ CFG = Object.assign({}, DEFAULTS); commit(); });
-$('cpAdmin').addEventListener('click', ()=> window.open(adminUrl(), '_blank'));
+$('cpAdmin').addEventListener('click', ()=> window.open($('cpAdminUrl').textContent, '_blank'));
 $('cpAdminCopy').addEventListener('click', function(){
   const done = ()=>{ this.textContent = 'הועתק'; setTimeout(()=> this.textContent = 'העתק קישור', 1500); };
   const u = $('cpAdminUrl').textContent;
