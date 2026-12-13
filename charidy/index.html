@@ -1000,7 +1000,7 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="cp-row"><span>מסך סיכום לפי קטגוריה<br><small style="color:rgba(var(--txt-rgb),.4)">יחידות, כסף ופילוח לפי בתים</small></span>
       <div class="sw" id="swCatsPage" role="switch"></div></div>
     <div class="cp-row"><span>משך המופע</span>
-      <input type="range" id="rSpot" min="1" max="15" step="1"><span class="cp-val" id="vSpot"></span></div>
+      <input type="range" id="rSpot" min="1" max="15" step="0.5"><span class="cp-val" id="vSpot"></span></div>
     <div class="cp-actions" style="margin-top:8px"><button id="spotTest">הצג דוגמה</button></div>
   </div>
 
@@ -1498,13 +1498,16 @@ const DEFAULTS = {
   showCatsPage: true,// מסך סיכום של היעדים לפי קטגוריה
   autoSec   : 20,    // שניות השהיה במצב "אוטומטי בהשהיה"
   spot      : true,  // מופע פרסום: שם וסכום בגדול כשמישהו מתפרסם
-  spotSec   : 3,     // כמה שניות המופע נשאר
+  spotSec   : 2.5,   // כמה שניות המופע נשאר
   demo      : false  // true = נתוני הדגמה. בייצור false
 };
 let CFG = Object.assign({}, DEFAULTS);
 let hadSaved = false;
 try { const raw = localStorage.getItem('bhg.cfg14'); if(raw){ CFG = Object.assign(CFG, JSON.parse(raw)); hadSaved = true; } } catch(e){}
 
+/* מעבר חד-פעמי מ-3 שניות ל-2.5. נוגע רק במי ששמור אצלו בדיוק הערך
+   הישן, ולא מאפס שום הגדרה אחרת. */
+if(CFG.spotSec === 3){ CFG.spotSec = 2.5; try{ localStorage.setItem('bhg.cfg14', JSON.stringify(CFG)); }catch(e){} }
 function saveCfg(){ try{ localStorage.setItem('bhg.cfg14', JSON.stringify(CFG)); }catch(e){} }
 
 /* חבילות הגדרות לכל פורמט תצוגה. אפשר לשנות כל ערך אחר כך ידנית. */
@@ -3051,7 +3054,10 @@ function syncPanel(){
    הטעינה הראשונה ושינוי הגדרות רק מעדכנים את קו הבסיס ולא מפעילים מופע.
    פרסום גורף מציג עד 5 ראשונים כדי לא לחסום את המסך לדקות. */
 let SPOT_SEEN = null, SPOT_Q = [], SPOT_BUSY = false, STORE_READY = false;
-const SPOT_MAX_BATCH = 5;
+/* תקרה לפרסום קבוצתי. כל מופע לוקח כ-2.9 שניות, ולכן עשרה הם כ-29
+   שניות שבהן מרכז המסך תפוס. מעבר לזה הקהל מאבד עניין והמסך עצמו
+   לא נראה. אין כאן עלות טכנית, רק זמן מסך. */
+const SPOT_MAX_BATCH = 10;
 function spotVisible(){
   const m = new Map();
   vis().forEach(c => c.ambassadors.forEach(a => {
