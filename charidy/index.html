@@ -303,20 +303,28 @@ body{
 
 /* ---------------- pager ---------------- */
 .pager{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
-  gap:clamp(10px,1.4cqw,20px);padding:10px var(--pad) 12px}
-.pager-btn{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;cursor:pointer;
+  gap:clamp(10px,1.4cqw,20px);padding:10px var(--pad) 12px;min-width:0;
+  /* רוחב פנוי בשני הצדדים, כדי שכפתור ההגדרות הצף לא יכסה את החץ */
+  scroll-margin:0}
+.pager::before,.pager::after{content:'';flex:none;width:46px}
+/* החצים והכפתורים אף פעם לא נדחקים החוצה: רק הנקודות והכותרת
+   מתכווצות. בלי זה, הרבה עמודים הבריחו את החץ אל מחוץ למסך. */
+.pager-btn{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;cursor:pointer;
   background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.14);color:var(--txt);font-size:16px;line-height:1;
   transition:background .2s,transform .2s}
 .pager-btn:hover{background:rgba(var(--acc-rgb),.16);transform:translateY(-1px)}
 .pager-btn.is-paused{background:var(--gold);color:var(--on-acc);border-color:var(--gold)}
-.dots{display:flex;align-items:center;gap:7px}
-.dot{position:relative;width:34px;height:6px;border-radius:999px;cursor:pointer;overflow:hidden;background:rgba(var(--txt-rgb),.16);border:0}
+.dots{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;
+  overflow:hidden;flex-wrap:nowrap}
+.dot{position:relative;flex:0 1 34px;width:34px;min-width:9px;height:6px;border-radius:999px;cursor:pointer;overflow:hidden;background:rgba(var(--txt-rgb),.16);border:0}
 .dot--list{background:rgba(var(--acc2-rgb),.2)}
 .dot span{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--gold-lite),var(--gold))}
 .dot--list span{background:linear-gradient(90deg,var(--acc2-lite),var(--ice))}
 .dot.is-on span{width:100%;transition:width var(--hold,10s) linear}
 .dot.is-on.is-paused span{transition:none}
-.viewname{font-size:calc(clamp(11px,.95cqw,15px) * var(--s));font-weight:700;color:var(--txt-dim);white-space:nowrap;min-width:clamp(150px,15cqw,250px);text-align:center}
+.viewname{flex:0 1 auto;font-size:calc(clamp(11px,.95cqw,15px) * var(--s));font-weight:700;
+  color:var(--txt-dim);white-space:nowrap;min-width:clamp(130px,15cqw,260px);max-width:clamp(150px,24cqw,340px);
+  overflow:hidden;text-overflow:ellipsis;text-align:center}
 
 /* ---------------- פאנל ניהול ---------------- */
 .cp-btn{position:fixed;bottom:14px;right:14px;z-index:40;width:40px;height:40px;border-radius:50%;cursor:pointer;
