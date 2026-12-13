@@ -1422,7 +1422,8 @@ const LIVE_DATA = [
 /* נתוני הדגמה בלבד, לא נתונים אמיתיים. ~100 שגרירים על פני 12 בתים. */
 const DEMO_FIRST=["משפחת","קבוצת","צוות","חבורת","מעגל","גרעין","ידידי","בוגרי","קהילת","שכונת","מחזור","מתנדבי"];
 const DEMO_SECOND=["לוי","אזולאי","כהן התקווה","הנוער","ההורים","השיקום","רמת גן","הצפון","הדר","תשפ\"ד","הוועד","בן ארצי","שלומי ורבקה","אבי ושרה","הגלגלים","התנופה","מודיעין","נתניה"];
-const DEMO_GOALS=[2500,5000,7500,10000,12000,15000,18000,25000,36000,50000];
+const DEMO_GOALS=[1800,2200,2500,3000,3600,4200,5000,6000,7200,8500,
+                 10000,11000,12500,14000,15000,18000,20000,22000,25000];
 /* קטלוג הקטגוריות של בית הגלגלים, לצורכי ההדגמה בלבד */
 const DEMO_CATS = [
   {title:'עלות מחנה נגיש לחניך אחד', price:3000},
@@ -1432,24 +1433,28 @@ const DEMO_CATS = [
   {title:'עלות חוגים ופעילויות פנאי למשתתף אחד', price:3000},
   {title:'עלות יום טיול נגיש לקבוצה שלמה', price:5000}
 ];
+/* גרסת בדיקה: 300 שגרירים, כדי לראות את הסליידר בעומס אמיתי. */
 function demoData(){
   const titles = LIVE_DATA.map(c=>c.title).concat([
-    "בית הגלגלים – סניף חיפה","מרכז הגלגלים – באר שבע","גלגלים בתנועה – מודיעין",
-    "הבית המערבי - בית הגלגלים","קהילת הגלגלים – נתניה"]);
-  const per=[8,11,8,10,7,12,6,9,8,11,5,5];   // סה״כ 100
-  let t = Date.now(); let k = 0;
+    "בית הגלגלים – סניף חיפה","מרכז הגלגלים – באר שבע","גלגלים בתנועה – מודיעין"]);
+  const N = 300, n = titles.length;
+  const per = titles.map((_,i)=> Math.floor(N/n) + (i < N % n ? 1 : 0));
+  const T0 = Date.now();
+  let k = 0;
   return titles.map((title,i)=>({ id:'cmp_'+String(i+1).padStart(3,'0'), title,
-    ambassadors: Array.from({length:per[i%per.length]},()=>{
-    t -= (2 + Math.random()*7) * 60000; k++;
+    ambassadors: Array.from({length:per[i]},()=>{
+    k++;
+    /* הזמנים מפוזרים בין הבתים, אחרת "החדשים ביותר" כולם מאותו בית */
+    const age = ((k * 137) % N) * 70000;
     return { id:'amb_'+String(k).padStart(4,'0'),
              name: `${DEMO_FIRST[k%DEMO_FIRST.length]} ${DEMO_SECOND[(k*5)%DEMO_SECOND.length]}`,
-             goal: (k%9===0) ? 0 : DEMO_GOALS[(k*3)%DEMO_GOALS.length],
-             createdAt: new Date(t).toISOString(),
-             /* כשליש מהשגרירים בהדגמה בחרו קטגוריות, כמו בקמפיין אמיתי */
-             cats: (k%9===0 || k%3!==0) ? [] :
-               Array.from({length: 1 + (k%2)}, (_,j)=>{
-                 const c = DEMO_CATS[(k*2+j*3) % DEMO_CATS.length];
-                 return {title:c.title, price:c.price, count: 1 + ((k+j)%2), image:null};
+             goal: DEMO_GOALS[(k*7)%DEMO_GOALS.length],
+             createdAt: new Date(T0 - age).toISOString(),
+             /* פיזור לא אחיד בין שש הקטגוריות, כמו בקמפיין אמיתי */
+             cats: ((k*31)%10 < 4) ? [] :
+               Array.from({length: 1 + ((k*17)%3===0 ? 1 : 0)}, (_,j)=>{
+                 const c = DEMO_CATS[((k*k + k*7 + j*11) >> 1) % DEMO_CATS.length];
+                 return {title:c.title, price:c.price, count: 1 + ((k*13+j*5)%3), image:null};
                }) };
   })}));
 }
@@ -1465,7 +1470,7 @@ const DEFAULTS = {
   cardTarget: 330,   // רוחב יעד לכרטיס במצב אוטומטי
   listCols  : 3,     // עמודות בתצוגת כל היעדים
   listRows  : 10,    // שורות בכל עמודה
-  approval  : true,  // true = רק שגרירים שאושרו בממשק הניהול מופיעים על המסך
+  approval  : false,  // true = רק שגרירים שאושרו בממשק הניהול מופיעים על המסך
   threshMode: 'only',  // off | first | only
   threshold : 1800,  // סף יעד בשקלים
   listSort  : 'new', // new | old | high | low — ברשימה המעורבת
@@ -1492,7 +1497,7 @@ const DEFAULTS = {
   autoSec   : 20,    // שניות השהיה במצב "אוטומטי בהשהיה"
   spot      : true,  // מופע פרסום: שם וסכום בגדול כשמישהו מתפרסם
   spotSec   : 3,     // כמה שניות המופע נשאר
-  demo      : false  // true = נתוני הדגמה. בייצור false
+  demo      : true   // הדגמה: נתוני דוגמה מובנים
 };
 let CFG = Object.assign({}, DEFAULTS);
 let hadSaved = false;
@@ -1666,7 +1671,7 @@ async function pullLive(){
 
 /* מוצהרים כאן, לפני currentData(), כי התצוגה בונה את הנתונים הראשונים
    עוד לפני שהאחסון המשותף נטען. */
-let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false, MANUAL = true, AUTO_SEC = 0;
+let APPROVED = new Set(), OFFLINE = [], CONFETTI_ON = false, MANUAL = false, AUTO_SEC = 0;
 /* מי שהורד ידנית לא יעלה שוב לבד במצב ההשהיה */
 const HELD = new Set();
 /* מתי נראה כל יעד לראשונה, כדי למדוד ממנו את ההשהיה */
@@ -1933,12 +1938,6 @@ function buildSlides(){
   const wantHouses = stacked ? (MOBILE_PICK !== 'all' && MOBILE_PICK !== '__cats')
                              : (CFG.showHouses || !CFG.showAll);
   const wantAll     = stacked ? MOBILE_PICK === 'all' : CFG.showAll;
-  if(wantHouses){
-    const colPages = chunk(V, cpp);
-    colPages.forEach((p,i)=> out.push({kind:'cols', items:p, key:'cols:'+i,
-      label:`לפי בתים · ${i+1} מתוך ${colPages.length}`}));
-  }
-
   if(wantAll){
     const lc = stacked ? 1 : listCols();
     const perPage = stacked ? 1e6 : lc * effRows();
@@ -1958,6 +1957,13 @@ function buildSlides(){
               (i===0 && th.hidden ? ` · ${th.hidden} מתחת לסף הוסתרו` : '')}));
     }
   }
+
+  if(wantHouses){
+    const colPages = chunk(V, cpp);
+    colPages.forEach((p,i)=> out.push({kind:'cols', items:p, key:'cols:'+i,
+      label:`לפי בתים · ${i+1} מתוך ${colPages.length}`}));
+  }
+
   if(CFG.showCatsPage && (!stacked || MOBILE_PICK === '__cats')){
     const tot = catTotals(V);
     const cc = stacked ? 1 : Math.min(3, Math.max(1, Math.round(colsPerPage() * .75)));
@@ -2153,7 +2159,7 @@ setInterval(tick,1000); tick();
  *  לכל הממשקים אותה חתימה: load() / save(ids) / subscribe(cb).
  * ========================================================================== */
 
-const BHG_STORE_URL = 'https://bhg-state.moti-370.workers.dev?ns=test';   // גרסת בדיקה: מצב נפרד   // אפשר לדרוס עם ?store= בכתובת
+const BHG_STORE_URL = '';   // גרסת בדיקה: הכול מקומי, בלי נתוני אמת   // אפשר לדרוס עם ?store= בכתובת
 /* בונה כתובת עם פרמטר נוסף בלי לשבור פרמטר קיים, כמו ns=test */
 const qs = (u, k, v) => u + (u.indexOf('?') >= 0 ? '&' : '?') + k + '=' + encodeURIComponent(v);
 
@@ -2274,7 +2280,7 @@ const unpackState = d => ({
   approved: new Set(((d && d.approved) || []).map(String)),
   offline:  Array.isArray(d && d.offline) ? d.offline : [],
   confetti: !!(d && d.confetti),
-  manual:   !d || d.manual === undefined ? true : d.manual !== false,
+  manual:   !d || d.manual === undefined ? false : d.manual !== false,
   /* autoSec גדול מאפס = אוטומטי בהשהיה */
   autoSec:  Math.max(0, Number(d && d.autoSec) || 0)
 });
@@ -3346,6 +3352,8 @@ async function dataTick(){
     } else updateFreshness();
   } finally { TICKING = false; }
 }
+window.BHG_FETCH = null;
+window.BHG_PROBE = null;
 if(typeof window.BHG_FETCH === 'function'){
   dataTick();
   setInterval(dataTick, isAudience() ? PROBE_SLOW : PROBE_FAST);
