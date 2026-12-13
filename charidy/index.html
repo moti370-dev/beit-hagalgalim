@@ -1787,7 +1787,9 @@ const ICON_PERSON_OK =
 function cardHTML(c){
   /* כשמצב האישור דולק, המסך מציג ומונה רק את מי שאושר לפרסום.
      המספרים המלאים נמצאים בממשק הניהול. */
-  const shown   = c.ambassadors.filter(a => CFG.countAll || isPublished(a));
+  /* רק מי שלקח יעד נכנס לרשימה. שגריר רשום בלי יעד נספר ב"ברשימה"
+     אבל לא תופס שורה על המסך. */
+  const shown   = c.ambassadors.filter(a => a.goal > 0 && (CFG.countAll || isPublished(a)));
   const listed  = c.ambassadors.length;          /* כל הרשומים בבית */
   const withGoal= shown.filter(a=>a.goal>0).length;
   const total   = shown.reduce((s,a)=>s+a.goal,0);
