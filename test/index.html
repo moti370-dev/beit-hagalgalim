@@ -127,6 +127,7 @@ body{
 
 /* ---------------- stage ---------------- */
 .stage{
+  position:relative;   /* עוגן למחוון ההמתנה */
   /* כל מידות הטקסט נמדדות מול הבמה (container) ולא מול החלון,
      כדי שסימולציית מסך לד תהיה מדויקת */
   container-type:size; container-name:stage;
@@ -477,6 +478,24 @@ body{
 .hsum-n i{font-style:normal;font-weight:600;color:var(--txt-faint)}
 .hsum-n s{text-decoration:none;font-weight:800;color:var(--txt-dim);
   padding:.05em .45em;border-radius:999px;background:rgba(var(--txt-rgb),.1)}
+/* ===== מחוון המתנה =====
+   כל עוד אין נתונים מלאים המסך לא מציג לוח. קודם הוא הציג את מה
+   שהספיק להגיע, וזה נראה כמו תמונה אמיתית של קמפיין כמעט ריק. */
+.loading{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;text-align:center;
+  background:var(--navy-0);color:var(--txt-dim)}
+.loading[hidden]{display:none}
+.loading b{font-size:calc(clamp(16px,1.4cqw,26px) * var(--s));font-weight:800;color:var(--gold)}
+.loading-brand{padding:.4em 1.1em;border-radius:999px;background:var(--gold);color:var(--on-acc);
+  font-weight:800;font-size:calc(clamp(13px,1.1cqw,20px) * var(--s));margin-bottom:6px}
+.loading i{font-style:normal;font-size:calc(clamp(11px,.85cqw,16px) * var(--s));
+  color:var(--txt-faint)}
+.loading-ring{width:calc(clamp(34px,3cqw,56px) * var(--s));
+  height:calc(clamp(34px,3cqw,56px) * var(--s));border-radius:50%;
+  border:3px solid rgba(var(--acc-rgb),.22);border-top-color:var(--gold);
+  animation:ringspin 1s linear infinite}
+@keyframes ringspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.loading-ring{animation-duration:3s}}
 .nodata{flex:0 0 auto;margin:0 var(--pad) .5cqh;padding:.8cqh clamp(10px,1cqw,20px);
   border-radius:10px;background:rgba(255,160,90,.14);border:1px solid rgba(255,160,90,.45);
   color:#FFC08A;font-weight:700;text-align:center;
@@ -1064,6 +1083,12 @@ body.is-fit{background:#000;overflow:hidden}
     </div>
   </header>
 
+  <div class="loading" id="loading" hidden>
+    <span class="loading-brand">בית הגלגלים</span>
+    <span class="loading-ring"></span>
+    <b>בודק נתונים…</b>
+    <i id="loadingSub">מושך את הנתונים מצ׳רידי</i>
+  </div>
   <div class="nodata" id="noData" hidden></div>
   <div class="sums" id="sums"></div>
 
@@ -1611,15 +1636,22 @@ window.BHG_FETCH = async function () {
   const isFirst  = !seen.baseline;      // הטעינה הראשונה על המכשיר הזה
   let newestAll  = 0;
 
+  let failed = 0;
   const campaigns = await Promise.all(houses.map(async h => {
     let teams = [], act = { latest: new Map(), newest: 0 };
-    try {
-      /* מכשיר מהקהל מדלג על קריאת התרומות. היא משמשת רק לדיוק הסדר,
-         והסדר נשמר ממילא לפי מזהה הצוות. זה חוסך חצי מהבקשות בנייד. */
-      if (typeof isAudience === 'function' && isAudience()) teams = await bhgFetchTeams(h.id);
-      else [teams, act] = await Promise.all([bhgFetchTeams(h.id), bhgFetchActivity(h.id)]);
-    } catch (e) {
-      console.warn('[BHG] נפילה בטעינת בית', h.title, e);
+    /* בית שנכשל מקבל ניסיון שני אחרי המתנה קצרה. ברשת סלולרית איטית
+       חלק מהבתים נופלים, וקודם הם פשוט חזרו ריקים: המסך הציג שני
+       בתים מתוך תשעה כאילו זו התמונה המלאה. */
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        if (typeof isAudience === 'function' && isAudience()) teams = await bhgFetchTeams(h.id);
+        else [teams, act] = await Promise.all([bhgFetchTeams(h.id), bhgFetchActivity(h.id)]);
+        break;
+      } catch (e) {
+        if (attempt === 0) { await new Promise(r => setTimeout(r, 700)); continue; }
+        console.warn('[BHG] נפילה בטעינת בית', h.title, e);
+        failed++;
+      }
     }
     if (act.newest > newestAll) newestAll = act.newest;
 
@@ -1688,6 +1720,11 @@ window.BHG_FETCH = async function () {
     }
   }
 
+  /* אם בתים נפלו, עדיף להשאיר על המסך את מה שהיה מאשר להחליף אותו
+     בלוח חסר. רק כשאין בכלל נתונים קודמים מוצג החלקי, עם סימון. */
+  if (failed && typeof LIVE !== 'undefined' && LIVE && LIVE.length)
+    throw new Error('partial: ' + failed + ' בתים לא נטענו');
+
   if (isFirst) seen.baseline = nowSec;
   bhgSaveSeen(seen);
   window.BHG_LAST_UPDATE = newestAll || nowSec;
@@ -1696,6 +1733,7 @@ window.BHG_FETCH = async function () {
     generatedAt: new Date().toISOString(),
     lastActivity: newestAll ? new Date(newestAll * 1000).toISOString() : null,
     currency: 'ILS',
+    partialHouses: failed,
     campaignRaised: campaignRaised ? campaignRaised.amount : null,
     campaignDonations: campaignRaised ? campaignRaised.donations : null,
     campaigns
@@ -1970,7 +2008,11 @@ const PROBE_FAST = 5000, PROBE_SLOW = 25000;
 const FULL_FAST  = 90000, FULL_SLOW  = 300000;
 /* מכשיר מהקהל, להבדיל ממסך ההפעלה. לא תלוי בהגדרה שאפשר לשנות בפאנל. */
 function isAudience(){ return isStacked() || innerWidth < 760; }
-let LIVE = LIVE_DATA;
+/* מערך הדוגמה שייך להדגמה בלבד. קודם הנתונים החיים אותחלו אליו,
+   ולכן עד שהמשיכה הראשונה מצ'רידי הסתיימה המסך הציג שישה שגרירים
+   בשם "קבוצת בדיקה" כאילו זו התמונה האמיתית. במסך אמת מתחילים ריק
+   ומציגים מחוון המתנה. */
+let LIVE = CFG.demo ? LIVE_DATA : [];
 
 function validatePayload(payload){
   const err = m => { console.error('[BHG] מבנה נתונים שגוי: ' + m); return null; };
@@ -2722,6 +2764,18 @@ function render(){
 
   /* מסך בלי מקור נתונים נראה אמין לגמרי: הוא מציג מה שהוזן ידנית
      ושותק על מה שחסר. הפס הזה אומר את זה במפורש. */
+  /* מחוון המתנה: מוצג כל עוד אין נתונים תקינים, במקום לוח ריק או
+     חלקי שנראה אמין. נעלם ברגע שהגיעה משיכה מלאה. */
+  { const ld = $('loading'), bd = document.querySelector('.board');
+    if(ld && bd){
+      const waiting = !CFG.demo && (!LIVE || !LIVE.length);
+      ld.hidden = !waiting;
+      bd.style.visibility = waiting ? 'hidden' : '';
+      $('loadingSub').textContent = waiting && FAILS > 0
+        ? 'הרשת איטית, מנסה שוב… (ניסיון ' + (FAILS + 1) + ')'
+        : 'מושך את הנתונים מצ׳רידי';
+    } }
+
   { const nd = $('noData');
     if(nd){
       const noSource = !CFG.demo && typeof window.BHG_FETCH !== 'function';
