@@ -151,7 +151,8 @@ async def main():
         one = await phn.evaluate("[slides.map(s=>s.kind), document.querySelectorAll('.card').length]")
         await phn.evaluate("document.querySelectorAll('.pick')[0].click()"); await phn.wait_for_timeout(600)
         allv = await phn.evaluate("slides.map(s=>s.kind)")
-        ok('41 בורר בתים בנייד', picks>1 and one[0]==['cols'] and one[1]==1 and allv==['list'], f'{picks} אפשרויות')
+        ok('41 בורר בתים בנייד', picks>1 and one[0]==['cols'] and one[1]==1 and allv==['list'],
+           f'{picks} אפשרויות, מסכים: {allv}')
         ok('42 אין גלגל הגדרות בנייד', (await phn.evaluate("getComputedStyle($('cpBtn')).display")) == 'none')
 
         # --- G stability ---

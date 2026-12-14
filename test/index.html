@@ -1102,6 +1102,10 @@ body.is-fit{background:#000;overflow:hidden}
     <h4>מופע פרסום</h4>
     <div class="cp-row"><span>הצג שם וסכום בגדול<br><small style="color:rgba(var(--txt-rgb),.4)">ברגע שמישהו מתפרסם</small></span>
       <div class="sw" id="swSpot" role="switch"></div></div>
+    <div class="cp-row"><span>הצג כמה גויס<br><small style="color:rgba(var(--txt-rgb),.4)">סכום, אחוז, תורמים ופס</small></span>
+      <div class="sw" id="swRaised" role="switch"></div></div>
+    <div class="cp-row"><span>טבלת מעקב<br><small style="color:rgba(var(--txt-rgb),.4)">כל השגרירים עם סינון ומיון</small></span>
+      <div class="sw" id="swTable" role="switch"></div></div>
     <div class="cp-row"><span>הצג קטגוריית יעד<br><small style="color:rgba(var(--txt-rgb),.4)">מה השגריר בחר לממן</small></span>
       <div class="sw" id="swCats" role="switch"></div></div>
     <div class="cp-row"><span>מסך סיכום לפי קטגוריה<br><small style="color:rgba(var(--txt-rgb),.4)">יחידות, כסף ופילוח לפי בתים</small></span>
@@ -1699,7 +1703,7 @@ const DEFAULTS = {
   houseImages: {},   // { "שם הבית": "data:image/..." }
   houseHidden: {},   // { "שם הבית": true } = הבית לא מופיע במסך כלל ולא נספר
   countAll  : false, // true = גם הסכום ומספר היעדים סופרים את הכל, לא רק מפורסמים
-  showRaised: true,  // להציג "גויס מתוך". נדלק בגרסת הבדיקה בלבד
+  showRaised: true,  // להציג "גויס מתוך" בשורות
   showTable : true,  // טבלת מעקב: כל השגרירים בשורה אחת כל אחד
   tableRows : 18,    // כמה שורות בעמוד טבלה
   showCats  : true,  // הצגת הקטגוריה שנבחרה ליעד
@@ -1716,6 +1720,12 @@ try { const raw = localStorage.getItem('bhg.cfg14.test'); if(raw){ CFG = Object.
 /* מעבר חד-פעמי מ-3 שניות ל-2.5. נוגע רק במי ששמור אצלו בדיוק הערך
    הישן, ולא מאפס שום הגדרה אחרת. */
 if(CFG.spotSec === 3){ CFG.spotSec = 2.5; try{ localStorage.setItem('bhg.cfg14.test', JSON.stringify(CFG)); }catch(e){} }
+/* מעבר חד-פעמי להצגת הגיוס ולטבלת המעקב. נוגע רק בשני המפתחות
+   האלה, ורק במכשיר ששמור אצלו המצב הישן. כל שאר ההגדרות נשארות. */
+if(CFG.showRaised === false && !CFG.v15){
+  CFG.showRaised = true; CFG.showTable = true; CFG.v15 = 1;
+  try { localStorage.setItem('bhg.cfg14.test', JSON.stringify(CFG)); } catch(e){}
+}
 function saveCfg(){ try{ localStorage.setItem('bhg.cfg14.test', JSON.stringify(CFG)); }catch(e){} }
 
 /* חבילות הגדרות לכל פורמט תצוגה. אפשר לשנות כל ערך אחר כך ידנית. */
@@ -2372,7 +2382,9 @@ function buildSlides(){
               (i===0 && th.hidden ? ` · ${th.hidden} מתחת לסף הוסתרו` : '')}));
     }
   }
-  if(CFG.showTable){
+  /* הטבלה היא כלי ניהול עם שמונה עמודות. במסך נייד היא לא קריאה,
+     ולכן היא מוצגת רק בפריסה הרחבה: מסך ההקרנה והמחשב. */
+  if(CFG.showTable && !isStacked()){
     const rows = tableRows();
     const per  = Math.max(6, Number(CFG.tableRows) || 18);
     const pages = Math.max(1, Math.ceil(rows.length / per));
@@ -3479,7 +3491,8 @@ function syncPanel(){
   $('rGap').value  = CFG.gap;        $('vGap').textContent  = CFG.gap+'px';
 
   [['swAuto','auto'],['swAnim','animate'],['swMarq','marquee'],
-   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot'],['swCountAll','countAll'],['swCats','showCats'],['swCatsPage','showCatsPage']]
+   ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot'],['swCountAll','countAll'],['swCats','showCats'],['swCatsPage','showCatsPage'],
+   ['swRaised','showRaised'],['swTable','showTable']]
     .forEach(([id,key])=> $(id).classList.toggle('is-on', !!CFG[key]));
   $('swApproval').classList.toggle('is-on', MANUAL);
 

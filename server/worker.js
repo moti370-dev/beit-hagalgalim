@@ -16,7 +16,7 @@ const EMPTY = { approved: [], offline: [], confetti: false, manual: true, update
 /* תקרת מכשירים. מכשיר מהקהל מבקש מקום פעם אחת ומקבל מזהה קבוע אצלו,
    ולכן נרשמת כתיבה אחת לכל מכשיר חדש ולא לכל בקשה. מסך ההקרנה וממשק
    הניהול לא נספרים ולעולם לא נחסמים. אפשר לשנות עם משתנה MAX_VIEWERS. */
-const SEAT_DEFAULT = 250;
+const SEAT_DEFAULT = 100;   // מיועד למנהלים ולחפ"קים, לא לקהל הרחב
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

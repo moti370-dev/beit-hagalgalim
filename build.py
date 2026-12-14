@@ -127,9 +127,6 @@ def test_extra(s):
     s = demo_extra(s)
     # בבדיקה כל 300 מוצגים מיד, כדי לראות את הסליידר מלא
     s = one(s, "  approval  : true,", "  approval  : false,")
-    # תצוגת הגיוס נבחנת בטסט לפני שהיא עולה ללייב
-    s = one(s, "  showRaised: false,", "  showRaised: true, ")
-    s = one(s, "  showTable : false,", "  showTable : true, ")
     s = one(s, "  manual:   !d || d.manual === undefined ? true : d.manual !== false",
                "  manual:   !d || d.manual === undefined ? false : d.manual !== false")
     return s
