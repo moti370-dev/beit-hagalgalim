@@ -321,11 +321,39 @@ body{
    מינימליסטית בכוונה: אין כרטיסים ואין צללים, רק עמודות מיושרות
    שאפשר לסרוק בעין ולהשוות ביניהן. */
 .slide--table{display:flex;flex-direction:column;min-height:0;padding:0 var(--pad) .4cqh}
+/* הטבלה בנייד: כרטיס לכל שגריר */
+.tb--cards .tb-body{gap:10px;overflow:visible;padding-inline-end:0}
+.tcard{display:flex;flex-direction:column;gap:9px;padding:13px 14px;border-radius:14px;
+  background:rgba(var(--house-rgb),.1);border:1px solid rgba(var(--house-rgb),.26);
+  border-inline-start:4px solid var(--house)}
+.tcard--done{background:rgba(110,231,168,.12)}
+.tcard--notStarted{opacity:.72}
+.tcard header{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tcard header b{font-size:17px;font-weight:800;line-height:1.2}
+.tcard header i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:12.5px;
+  color:var(--txt-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard header i s{flex:none;width:8px;height:8px;border-radius:50%;background:var(--house);text-decoration:none}
+.tc-bar{display:block;width:100%;height:6px;border-radius:999px;
+  background:rgba(var(--txt-rgb),.15);overflow:hidden}
+.tc-bar u{display:block;height:100%;border-radius:999px;background:var(--house);text-decoration:none}
+.tc-grid{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:baseline;
+  gap:6px 10px;font-size:13.5px}
+.tc-k{color:var(--txt-faint);font-weight:600;white-space:nowrap}
+.tc-v{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tc-v.is-raised{color:#7BE3A6}
+.tc-v.is-low{color:#FFB37A}
 .tbar{display:flex;align-items:center;flex-wrap:wrap;gap:.5em clamp(10px,1.1cqw,22px);
   margin-bottom:.55cqh;padding:.6cqh clamp(10px,.9cqw,18px);border-radius:10px;
   background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.12);
   font-size:calc(clamp(9px,.64cqw,13px) * var(--s))}
 .tbar-t{font-weight:800;color:var(--gold);letter-spacing:.02em}
+/* בנייד: שדות ברוחב מלא, שני טורים, נוחים לאצבע */
+.tbar--m{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:13px;padding:12px}
+.tbar--m .tbar-t{grid-column:1 / -1;font-size:14px}
+.tbar--m label{flex-direction:column;align-items:stretch;gap:4px}
+.tbar--m select,.tbar--m input{width:100%;max-width:none;padding:.55em .7em;font-size:13.5px}
+.tbar--m button{width:100%;padding:.6em .5em;font-size:13px}
+.tbar--m .tbar-n{grid-column:1 / -1;margin:0;text-align:center}
 .tbar label{display:flex;align-items:center;gap:.45em;color:var(--txt-faint);font-weight:600;
   white-space:nowrap}
 .tbar select{max-width:13em}
@@ -440,6 +468,11 @@ body{
 .hsum-n i{font-style:normal;font-weight:600;color:var(--txt-faint)}
 .hsum-n s{text-decoration:none;font-weight:800;color:var(--txt-dim);
   padding:.05em .45em;border-radius:999px;background:rgba(var(--txt-rgb),.1)}
+.nodata{flex:0 0 auto;margin:0 var(--pad) .5cqh;padding:.8cqh clamp(10px,1cqw,20px);
+  border-radius:10px;background:rgba(255,160,90,.14);border:1px solid rgba(255,160,90,.45);
+  color:#FFC08A;font-weight:700;text-align:center;
+  font-size:calc(clamp(11px,.8cqw,16px) * var(--s))}
+.nodata[hidden]{display:none}
 .sums{display:none;flex:0 0 auto;align-items:stretch;justify-content:center;
   gap:clamp(8px,1cqw,20px);padding:.2cqh var(--pad) .7cqh}
 .sums.is-on{display:flex}
@@ -979,6 +1012,7 @@ body.is-fit{background:#000;overflow:hidden}
     </div>
   </header>
 
+  <div class="nodata" id="noData" hidden></div>
   <div class="sums" id="sums"></div>
 
   <nav class="picker" id="picker" aria-label="בחירת בית"></nav>
@@ -1589,10 +1623,8 @@ window.BHG_FETCH = async function () {
   /* רק מסך ההקרנה והניהול מושכים את סכום הקמפיין. מאה צופים בנייד
      שמושכים שני עמודי תרומות כל דקה זה עומס מיותר על השרת. */
   let campaignRaised = null;
-  if (!(typeof isAudience === 'function' && isAudience())) {
-    try { campaignRaised = await bhgFetchCampaignRaised(); }
-    catch (e) { console.warn('[BHG] סכום הקמפיין לא נטען', e); }
-  }
+  try { campaignRaised = await bhgFetchCampaignRaised(); }
+  catch (e) { console.warn('[BHG] סכום הקמפיין לא נטען', e); }
   /* מועד התרומה האחרונה לכל שגריר, מתוך אותה קריאה */
   if (campaignRaised && campaignRaised.byTeam) {
     for (const c of campaigns) for (const a of c.ambassadors) {
@@ -1917,8 +1949,10 @@ function validatePayload(payload){
   }
   if(!out.length) return err('מערך campaigns ריק');
   /* הסכום הכולל של הקמפיין נוסע לצד הרשימה, ולא בתוך אף בית */
-  out.campaignRaised    = Number(payload.campaignRaised) >= 0 ? Number(payload.campaignRaised) : null;
-  out.campaignDonations = Number(payload.campaignDonations) >= 0 ? Number(payload.campaignDonations) : null;
+  const numOrNull = v => (v === null || v === undefined || v === '' || !isFinite(Number(v)))
+    ? null : Math.max(0, Number(v));
+  out.campaignRaised    = numOrNull(payload.campaignRaised);
+  out.campaignDonations = numOrNull(payload.campaignDonations);
   const missingTime = out.some(c=>c.ambassadors.some(a=>a.goal>0 && !a.createdAt));
   const missingId   = out.some(c=>c.ambassadors.some(a=>a.goal>0 && !a.id));
   if(missingTime && missingId)
@@ -2329,8 +2363,14 @@ function sumsHTML(){
 function tableBarHTML(){
   const V = vis();
   const opt = (v,l,cur) => `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
-  return `<div class="tbar">
-    <span class="tbar-t">סינון</span>
+  /* בנייד אין כותרות עמודות ללחוץ עליהן, ולכן המיון חוזר אל הסרגל */
+  const sortCtl = isStacked() ? `
+    <label>מיון
+      <select id="tbSort">${TABLE_COLS.map(([k,l])=>opt(k,l,TBL.sort)).join('')}</select>
+    </label>
+    <button id="tbDir">${TBL.desc ? '▼ מהגבוה' : '▲ מהנמוך'}</button>` : '';
+  return `<div class="tbar${isStacked() ? ' tbar--m' : ''}">
+    <span class="tbar-t">סינון</span>${sortCtl}
     <label>בית
       <select id="tbHouse">${opt('all','כל הבתים',TBL.house)}${V.map(c=>opt(c.title,c.title,TBL.house)).join('')}</select>
     </label>
@@ -2365,8 +2405,31 @@ function bindTableBar(){
     else { TBL.sort = k; TBL.desc = (k !== 'name' && k !== 'house'); }
     re();
   }));
+  if(el('tbSort')) el('tbSort').addEventListener('change', function(){ stop(); TBL.sort = this.value; re(); });
+  if(el('tbDir'))  el('tbDir').addEventListener('click', ()=>{ stop(); TBL.desc = !TBL.desc; re(); });
   el('tbReset').addEventListener('click', ()=>{ stop();
     TBL.sort='pct'; TBL.desc=true; TBL.minDonors=0; TBL.state='all'; TBL.house='all'; TBL.onlyBelowAvg=false; re(); });
+}
+
+/* במסך נייד שמונה עמודות אינן קריאות, ולכן כל שגריר הופך לכרטיס
+   עם אותם נתונים בדיוק. */
+function tableCardHTML(a, avg){
+  const st = ambStats(a);
+  const pct = st.goal > 0 ? Math.min(100, Math.round(st.pct * 100)) : null;
+  const low = st.donors > 0 && avg > 0 && st.avg < avg * .75;
+  const cell = (k, v, cls) => `<span class="tc-k">${k}</span><span class="tc-v${cls||''}">${v}</span>`;
+  return `<article class="tcard tcard--${st.state}" style="${houseVars(a.col)}">
+    <header><b>${esc(a.name)}</b><i><s></s>${esc(a.house)}</i></header>
+    ${st.goal > 0 ? `<span class="tc-bar"><u style="width:${pct}%"></u></span>` : ''}
+    <div class="tc-grid">
+      ${cell('יעד', st.goal ? nf.format(st.goal) + ' ₪' : '—')}
+      ${cell('גויס', st.raised ? nf.format(st.raised) + ' ₪' : '—', ' is-raised')}
+      ${cell('התקדמות', pct == null ? '—' : pct + '%')}
+      ${cell('תורמים', st.donors || '—')}
+      ${cell('ממוצע', st.avg ? nf.format(Math.round(st.avg)) + ' ₪' : '—', low ? ' is-low' : '')}
+      ${cell('עדכון', agoText(a.lastAt))}
+    </div>
+  </article>`;
 }
 
 function tableSlideHTML(slide){
@@ -2392,6 +2455,10 @@ function tableSlideHTML(slide){
       <span class="tb-last">${agoText(a.lastAt)}</span>
     </div>`;
   }).join('');
+  if(isStacked())
+    return `<div class="tb tb--cards">${tableBarHTML()}<div class="tb-body">${
+      slide.rows.map(a=>tableCardHTML(a, avg)).join('') ||
+      '<p class="list-empty">אין שגרירים בסינון הנוכחי</p>'}</div></div>`;
   return `<div class="tb">${slide.offset === 0 ? tableBarHTML() : ''}${head}<div class="tb-body">${body}</div></div>`;
 }
 
@@ -2416,9 +2483,14 @@ let MOBILE_PICK = 'all';
 function renderPicker(){
   const box = $('picker'); if(!box) return;
   const V = vis();
-  if(MOBILE_PICK !== 'all' && !V.some(c => c.title === MOBILE_PICK)) MOBILE_PICK = 'all';
+  /* הבחירות המיוחדות אינן שמות של בתים, ולכן הן נבדקות בנפרד.
+     בלי זה כל בנייה מחדש של הבורר החזירה את הבחירה ל"כל הבתים". */
+  const special = MOBILE_PICK === 'all' || MOBILE_PICK === '__cats' || MOBILE_PICK === '__table';
+  if(!special && !V.some(c => c.title === MOBILE_PICK)) MOBILE_PICK = 'all';
   box.innerHTML =
     '<button class="pick' + (MOBILE_PICK === 'all' ? ' is-on' : '') + '" data-p="all">כל הבתים</button>' +
+    (CFG.showTable ? '<button class="pick' + (MOBILE_PICK === '__table' ? ' is-on' : '') +
+      '" data-p="__table">טבלת מעקב</button>' : '') +
     (CFG.showCatsPage ? '<button class="pick' + (MOBILE_PICK === '__cats' ? ' is-on' : '') +
       '" data-p="__cats">לפי קטגוריה</button>' : '') +
     V.map(c => '<button class="pick' + (MOBILE_PICK === c.title ? ' is-on' : '') + '"' +
@@ -2467,12 +2539,12 @@ function buildSlides(){
   const stacked = isStacked();
   buildHouseColors(data);   /* על כל הבתים, כדי שצבע לא יזוז כשמכבים בית */
   let V = vis();
-  if(stacked && MOBILE_PICK !== 'all' && MOBILE_PICK !== '__cats')
+  if(stacked && MOBILE_PICK !== 'all' && MOBILE_PICK !== '__cats' && MOBILE_PICK !== '__table')
     V = V.filter(c => c.title === MOBILE_PICK);
   const cpp = stacked ? Math.max(1, V.length) : colsPerPage();
   document.documentElement.style.setProperty('--cols', stacked ? 1 : cpp);
 
-  const wantHouses = stacked ? (MOBILE_PICK !== 'all' && MOBILE_PICK !== '__cats')
+  const wantHouses = stacked ? (MOBILE_PICK !== 'all' && MOBILE_PICK !== '__cats' && MOBILE_PICK !== '__table')
                              : (CFG.showHouses || !CFG.showAll);
   const wantAll     = stacked ? MOBILE_PICK === 'all' : CFG.showAll;
   if(wantAll){
@@ -2498,7 +2570,7 @@ function buildSlides(){
      ולכן היא מוצגת רק בפריסה הרחבה: מסך ההקרנה והמחשב. */
   /* עמוד אחד נגלל. חלוקה לעשרות עמודים הפכה את הסבב האוטומטי
      לבלתי שמיש, ובטבלת עבודה גלילה נוחה יותר מדפדוף. */
-  if(CFG.showTable && !isStacked()){
+  if(CFG.showTable && (!isStacked() || MOBILE_PICK === '__table')){
     const rows = tableRows();
     out.push({ kind:'table', key:'table:0',
       label:'טבלת מעקב · ' + rows.length + ' שגרירים',
@@ -2560,6 +2632,19 @@ function render(){
   }).join('');
 
   bindTableBar();
+
+  /* מסך בלי מקור נתונים נראה אמין לגמרי: הוא מציג מה שהוזן ידנית
+     ושותק על מה שחסר. הפס הזה אומר את זה במפורש. */
+  { const nd = $('noData');
+    if(nd){
+      const noSource = !CFG.demo && typeof window.BHG_FETCH !== 'function';
+      const empty    = !LIVE || !LIVE.length;
+      const msg = noSource
+        ? 'אין מקור נתונים בעמוד הזה. מה שמוצג הוא יעדים שהוזנו ידנית בלבד. להדליק "נתוני הדגמה" בהגדרות, או לפתוח את גרסת האמת.'
+        : (empty && FAILS > 0 ? 'הנתונים מצ׳רידי לא נטענו. מה שמוצג אינו מלא.' : '');
+      nd.textContent = msg;
+      nd.hidden = !msg;
+    } }
 
   { const sm = $('sums');
     if(sm){ sm.innerHTML = sumsHTML(); sm.classList.toggle('is-on', !!CFG.showSums); } }

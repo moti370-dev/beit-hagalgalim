@@ -147,7 +147,10 @@ async def main():
         ok('40 אין גלילה לצדדים בנייד', (await phn.evaluate("innerWidth")) == (await phn.evaluate("document.documentElement.scrollWidth")))
         await phn.evaluate("CFG.demo=true; data=currentData(); commit()"); await phn.wait_for_timeout(600)
         picks = await phn.evaluate("document.querySelectorAll('.pick').length")
-        await phn.evaluate("document.querySelectorAll('.pick')[2].click()"); await phn.wait_for_timeout(600)
+        # נבחר בית אמיתי לפי הערך ולא לפי מיקום, כי נוספו בחירות מיוחדות
+        await phn.evaluate("""(()=>{const b=[...document.querySelectorAll('.pick')]
+          .find(e=>!['all','__cats','__table'].includes(e.dataset.p)); b.click();})()""")
+        await phn.wait_for_timeout(600)
         one = await phn.evaluate("[slides.map(s=>s.kind), document.querySelectorAll('.card').length]")
         await phn.evaluate("document.querySelectorAll('.pick')[0].click()"); await phn.wait_for_timeout(600)
         allv = await phn.evaluate("slides.map(s=>s.kind)")
