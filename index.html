@@ -348,11 +348,20 @@ body{
   font-size:calc(clamp(9px,.64cqw,13px) * var(--s))}
 .tbar-t{font-weight:800;color:var(--gold);letter-spacing:.02em}
 /* בנייד: שדות ברוחב מלא, שני טורים, נוחים לאצבע */
-.tbar--m{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:13px;padding:12px}
-.tbar--m .tbar-t{grid-column:1 / -1;font-size:14px}
-.tbar--m label{flex-direction:column;align-items:stretch;gap:4px}
-.tbar--m select,.tbar--m input{width:100%;max-width:none;padding:.55em .7em;font-size:13.5px}
-.tbar--m button{width:100%;padding:.6em .5em;font-size:13px}
+.tbar--m{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:13px;padding:11px 12px}
+.tbar--m .tbar-t{grid-column:1 / -1;font-size:13px;margin-bottom:-2px}
+.tbar--m label{flex-direction:column;align-items:stretch;gap:3px;min-width:0}
+.tbar--m label{font-size:11.5px}
+.tbar--m select,.tbar--m input{width:100%;max-width:none;padding:.5em .6em;font-size:13.5px}
+.tbar--m input{text-align:center}
+/* שלושת הכפתורים בשורה אחת בתחתית, ברוחב שווה */
+/* שתי שורות של בוררים, שורה לשדה המספרי, ושורה לשני הכפתורים */
+.tbar--m label > button{margin-top:1px}
+.tbar--m .tbar-min{grid-column:1 / -1;flex-direction:row;align-items:center;
+  justify-content:space-between;gap:10px}
+.tbar--m .tbar-min input{width:5.5em;flex:none}
+.tbar--m #tbAvg,.tbar--m #tbReset{padding:.55em .4em;font-size:12.5px}
+.tbar--m button{width:100%}
 .tbar--m .tbar-n{grid-column:1 / -1;margin:0;text-align:center}
 .tbar label{display:flex;align-items:center;gap:.45em;color:var(--txt-faint);font-weight:600;
   white-space:nowrap}
@@ -622,9 +631,14 @@ body{
    לא מוצג כלל במסך ההקרנה, שם הדפדוף האוטומטי עושה את העבודה. */
 .picker{display:none;gap:6px;overflow-x:auto;padding:8px var(--pad) 2px;scrollbar-width:none}
 .picker::-webkit-scrollbar{display:none}
-.stage.is-stacked .picker{display:flex;position:sticky;z-index:11;
-  top:var(--hdr-sticky,0px);background:var(--navy-0);padding-bottom:8px;
-  border-bottom:1px solid var(--line)}
+.stage.is-stacked .picker{display:flex;position:sticky;z-index:12;top:0;
+  background:var(--navy-0);padding:7px var(--pad);
+  box-shadow:0 6px 16px rgba(0,0,0,.45);border-bottom:1px solid var(--line)}
+.pick-sum{flex:0 0 auto;align-self:center;padding:6px 12px;border-radius:999px;
+  font-weight:800;font-size:13.5px;white-space:nowrap;color:#7BE3A6;
+  background:rgba(123,227,166,.14);border:1px solid rgba(123,227,166,.4);
+  font-variant-numeric:tabular-nums}
+.pick-sum[hidden]{display:none}
 .pick{flex:0 0 auto;padding:7px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;
   font-family:inherit;font-size:13px;font-weight:700;color:var(--txt);
   background:rgba(var(--house-rgb,var(--txt-rgb)),.12);
@@ -723,7 +737,10 @@ body.is-full .stage,body.is-full .cp-btn{display:none!important}
 /* ---------------- מצב נייד: גלילה אנכית, הכל פרוס ---------------- */
 body.is-stacked{overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
 /* overflow-x:clip: שכבות הרקע רחבות מהמסך, ובלי זה הדף נגרר לצדדים בנייד */
-.stage.is-stacked{height:auto;min-height:100dvh;overflow:visible;overflow-x:clip;max-width:100vw;container-type:inline-size}
+/* overflow-x:clip הפך את הבמה למיכל גלילה משלה, ולכן השורה הדביקה
+   נצמדה אליה במקום לראש המסך ופשוט נגללה החוצה. הגלישה האופקית
+   נחסמת ב-body, שם היא לא שוברת sticky. */
+.stage.is-stacked{height:auto;min-height:100dvh;overflow:visible;max-width:100vw;container-type:inline-size}
 .stage.is-stacked .board{padding-bottom:var(--pad)}
 .stage.is-stacked .viewport{overflow:visible;direction:rtl}
 .stage.is-stacked .track{display:block;transform:none!important;transition:none}
@@ -736,16 +753,38 @@ body.is-stacked{overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
 .stage.is-stacked .rows.is-marquee{animation:none}
 .stage.is-stacked .lrow{min-height:58px}
 .stage.is-stacked .pager{display:none}
-.stage.is-stacked .hdr{position:sticky;top:0;z-index:12;background:var(--navy-0);
-  box-shadow:0 6px 18px rgba(0,0,0,.45)}
+/* בנייד שורה אחת בלבד נשארת למעלה, בורר התצוגות, וכל השאר נגלל.
+   כותרת דביקה בגובה מלא אכלה חצי מסך לפני שהתחיל התוכן. */
+.stage.is-stacked .hdr{position:static;box-shadow:none}
 .stack-head{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:4px 2px 8px;
   font-size:calc(14px * var(--s));font-weight:800;color:var(--gold-lite)}
 .stack-head::after{content:"";height:1px;flex:1;background:var(--line)}
 @container stage (max-width:600px){
-  .stage.is-stacked .hdr{grid-template-columns:1fr;gap:6px;height:auto;padding:10px var(--pad)}
-  .stage.is-stacked .hdr-side{justify-content:center}
+  .stage.is-stacked .hdr{grid-template-columns:1fr;gap:4px;min-height:0;padding:7px var(--pad) 4px}
+  .stage.is-stacked .hdr-side{justify-content:center;gap:8px}
   .stage.is-stacked .hdr-end{flex-direction:row}
-  .stage.is-stacked .core-v{font-size:calc(40px * var(--s))}
+  .stage.is-stacked .core-k{font-size:calc(11px * var(--s))}
+  .stage.is-stacked .core-v{font-size:calc(30px * var(--s))}
+  .stage.is-stacked .core-bar{width:min(68vw,320px);margin-top:.35em}
+  /* המונים נכנסים לשורה אחת ובגודל שמתאים לנייד */
+  .stage.is-stacked .stat{padding:5px 11px}
+  .stage.is-stacked .stat b{font-size:calc(19px * var(--s))}
+  .stage.is-stacked .stat i{font-size:calc(9.5px * var(--s))}
+
+  /* שורת הסכומים: ארבעה תאים צפופים בשורה אחת */
+  .stage.is-stacked .sums{gap:5px;padding:4px var(--pad) 7px}
+  .stage.is-stacked .sum{padding:5px 4px;border-radius:8px;gap:1px}
+  .stage.is-stacked .sum i{font-size:calc(8.5px * var(--s))}
+  .stage.is-stacked .sum b{font-size:calc(12.5px * var(--s))}
+  .stage.is-stacked .pick{padding:6px 12px;font-size:12.5px}
+  /* המונים, השעון והלוגו עברו לשורת הסכומים או ירדו. נשארים שם
+     הארגון וחיווי "חי", שהם מה שבאמת צריך לראות בראש מסך נייד. */
+  .stage.is-stacked .stat,
+  .stage.is-stacked .clock,
+  .stage.is-stacked .charidy{display:none}
+  .stage.is-stacked .brand{display:flex}
+  .stage.is-stacked .hdr-side{min-height:0}
+  .stage.is-stacked .sums{display:grid;grid-template-columns:repeat(3,1fr)}
 }
 
 
@@ -1015,7 +1054,9 @@ body.is-fit{background:#000;overflow:hidden}
   <div class="nodata" id="noData" hidden></div>
   <div class="sums" id="sums"></div>
 
-  <nav class="picker" id="picker" aria-label="בחירת בית"></nav>
+  <nav class="picker" id="picker" aria-label="בחירת בית">
+    <b class="pick-sum" id="pickSum" hidden></b>
+  </nav>
 
   <div class="rule"></div>
 
@@ -2322,10 +2363,14 @@ function sumsHTML(){
   const src = CFG.demo ? demoCache : LIVE;
   const camp = (src && src.campaignRaised != null) ? src.campaignRaised : null;
   const cell = (k, v, cls) => `<div class="sum${cls ? ' ' + cls : ''}"><i>${k}</i><b>${v}</b></div>`;
-  return cell('סך היעדים', nf.format(t.grand) + ' ₪')
+  const base = cell('סך היעדים', nf.format(t.grand) + ' ₪')
        + cell('גויס מהשגרירים', nf.format(rt.raised) + ' ₪', 'sum--raised')
        + cell('גויס בקמפיין', camp != null ? nf.format(camp) + ' ₪' : '—')
        + cell('תורמים', nf.format(rt.donors));
+  /* בנייד שני המונים יורדים מהכותרת לכאן, כדי לקצר את הראש */
+  return isStacked()
+    ? base + cell('לקחו יעד', nf.format(t.withGoal)) + cell('ברשימה', nf.format(t.listed))
+    : base;
 }
 
 function tableBarHTML(){
@@ -2333,10 +2378,12 @@ function tableBarHTML(){
   const opt = (v,l,cur) => `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
   /* בנייד אין כותרות עמודות ללחוץ עליהן, ולכן המיון חוזר אל הסרגל */
   const sortCtl = isStacked() ? `
-    <label>מיון
+    <label>מיון לפי
       <select id="tbSort">${TABLE_COLS.map(([k,l])=>opt(k,l,TBL.sort)).join('')}</select>
     </label>
-    <button id="tbDir">${TBL.desc ? '▼ מהגבוה' : '▲ מהנמוך'}</button>` : '';
+    <label>כיוון
+      <button id="tbDir">${TBL.desc ? '▼ מהגבוה' : '▲ מהנמוך'}</button>
+    </label>` : '';
   return `<div class="tbar${isStacked() ? ' tbar--m' : ''}">
     <span class="tbar-t">סינון</span>${sortCtl}
     <label>בית
@@ -2346,7 +2393,7 @@ function tableBarHTML(){
       <select id="tbState">${opt('all','הכול',TBL.state)}${
         Object.keys(AMB_STATE_LABEL).map(k=>opt(k,AMB_STATE_LABEL[k],TBL.state)).join('')}</select>
     </label>
-    <label>עד תורמים
+    <label class="tbar-min">עד תורמים
       <input type="number" id="tbMin" min="0" max="99" step="1" value="${TBL.minDonors}" placeholder="0">
     </label>
     <button id="tbAvg" class="${TBL.onlyBelowAvg?'is-on':''}">ממוצע נמוך</button>
@@ -2448,6 +2495,26 @@ function listRowHTML(a, i, offset, newestId){
 /* בנייד מוצגת בחירה אחת בכל רגע: 'all' = הרשימה הכללית מכל הבתים,
    או שם של בית = רק הכרטיס שלו. */
 let MOBILE_PICK = 'all';
+/* המספר הראשי נכנס לשורה הדביקה ברגע שהכותרת נגללה החוצה, כדי שלא
+   יידרש לגלול חזרה למעלה רק כדי לראות כמה גויס. */
+function bindStickySum(){
+  const chip = $('pickSum'), hdr = document.querySelector('.hdr');
+  if(!chip || !hdr || chip.dataset.bound) return;
+  chip.dataset.bound = '1';
+  const scroller = () => (document.body.scrollHeight > document.body.clientHeight)
+    ? document.body : (document.scrollingElement || document.documentElement);
+  const sync = () => {
+    if(!isStacked()){ chip.hidden = true; return; }
+    const past = hdr.getBoundingClientRect().bottom <= 0;
+    chip.hidden = !past;
+    if(past) chip.textContent = ($('raisedTotal').textContent || '') + ' ₪';
+  };
+  addEventListener('scroll', sync, {passive:true});
+  document.body.addEventListener('scroll', sync, {passive:true});
+  addEventListener('resize', sync);
+  sync();
+}
+
 function renderPicker(){
   const box = $('picker'); if(!box) return;
   const V = vis();
@@ -2455,6 +2522,7 @@ function renderPicker(){
      בלי זה כל בנייה מחדש של הבורר החזירה את הבחירה ל"כל הבתים". */
   const special = MOBILE_PICK === 'all' || MOBILE_PICK === '__cats' || MOBILE_PICK === '__table';
   if(!special && !V.some(c => c.title === MOBILE_PICK)) MOBILE_PICK = 'all';
+  const keep = $('pickSum');
   box.innerHTML =
     '<button class="pick' + (MOBILE_PICK === 'all' ? ' is-on' : '') + '" data-p="all">כל הבתים</button>' +
     (CFG.showTable ? '<button class="pick' + (MOBILE_PICK === '__table' ? ' is-on' : '') +
@@ -2464,9 +2532,14 @@ function renderPicker(){
     V.map(c => '<button class="pick' + (MOBILE_PICK === c.title ? ' is-on' : '') + '"' +
       ' style="' + houseVars(houseColor(c.title)) + '" data-p="' + esc(c.title) + '">' +
       esc(c.title) + '</button>').join('');
+  if(keep) box.insertBefore(keep, box.firstChild);
   box.querySelectorAll('.pick').forEach(el => el.addEventListener('click', () => {
     MOBILE_PICK = el.dataset.p;
-    index = 0; render(); scrollTo({top:0, behavior:'smooth'});
+    index = 0; render();
+    /* בנייד הגולל הוא body, ולכן scrollTo של החלון לא עושה כלום */
+    const sc = document.scrollingElement || document.documentElement;
+    (document.body.scrollHeight > document.body.clientHeight ? document.body : sc)
+      .scrollTo({top:0, behavior:'smooth'});
   }));
 }
 
@@ -2600,6 +2673,7 @@ function render(){
   }).join('');
 
   bindTableBar();
+  bindStickySum();
 
   /* מסך בלי מקור נתונים נראה אמין לגמרי: הוא מציג מה שהוזן ידנית
      ושותק על מה שחסר. הפס הזה אומר את זה במפורש. */
