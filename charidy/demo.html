@@ -181,6 +181,24 @@ body{
 
 .core{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 clamp(4px,1cqw,14px)}
 .core-k{font-size:calc(clamp(10px,.92cqw,14px) * var(--s));font-weight:700;letter-spacing:.2em;color:rgba(var(--acc-rgb),.72)}
+.core-sub{display:flex;align-items:baseline;justify-content:center;
+  gap:clamp(14px,2.2cqw,40px);margin-top:.5em;
+  font-size:calc(clamp(10px,.8cqw,15px) * var(--s))}
+.core-sub span{display:flex;align-items:baseline;gap:.5em;white-space:nowrap}
+.core-sub i{font-style:normal;font-weight:600;color:var(--txt-faint)}
+.core-sub b{font-weight:800;color:var(--txt-dim);letter-spacing:.01em}
+.core-sub b::after{content:' ₪';font-weight:600;opacity:.55;margin-inline-start:.15em}
+/* הפס נמדד מול סך ההתחייבויות של השגרירים ולא מול יעד הקמפיין,
+   שנקבע בצ'רידי בנפרד ואינו מייצג את מה שהשגרירים לקחו על עצמם. */
+.core .core-bar,.core .core-sub{display:none}
+.core--raised .core-bar{display:block}
+.core--raised .core-sub{display:flex}
+.core-bar{position:relative;margin:.55em auto 0;
+  width:clamp(220px,26cqw,520px);height:calc(clamp(5px,.42cqh,9px) * var(--s));
+  border-radius:999px;background:rgba(var(--txt-rgb),.13);overflow:hidden}
+.core-bar u{position:absolute;inset-inline-start:0;top:0;bottom:0;width:0;text-decoration:none;
+  border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold-lite));
+  transition:width .6s cubic-bezier(.2,.7,.2,1)}
 .core-v{display:flex;align-items:baseline;gap:.14em;line-height:.92;font-weight:800;color:var(--gold);
   font-size:min(calc(clamp(40px,5.9cqw,100px) * var(--s)), 9.4cqh);text-shadow:0 0 36px rgba(var(--acc-rgb),.28)}
 .core-v .cur{font-size:.52em;font-weight:700;color:var(--gold-lite);opacity:.9}
@@ -248,7 +266,9 @@ body{
 .rows{display:flex;flex-direction:column;gap:6px;list-style:none}
 .rows.is-marquee{animation:marquee var(--dur,22s) linear infinite}
 @keyframes marquee{0%,8%{transform:translateY(0)}92%,100%{transform:translateY(var(--shift,0))}}
-.row{display:grid;grid-template-columns:1fr auto;align-items:center;
+/* שלוש עמודות: שם, אייקוני קטגוריה, סכום. בשתי עמודות בלבד אייקון
+   קטגוריה דחף את הסכום לשורה נפרדת, וזה שבר את יישור השורות. */
+.row{display:grid;grid-template-columns:1fr auto auto;align-items:center;
   gap:clamp(8px,.7cqw,14px);padding:7px clamp(11px,.9cqw,18px);border-radius:11px;
   min-height:calc(34px * var(--s));
   background:rgba(var(--house-rgb,255,255,255),.09);
@@ -293,6 +313,34 @@ body{
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .lrow-src{font-size:var(--fs-lsrc);line-height:1.3;font-weight:700;color:var(--house,var(--ice));
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ===== כמה גויס ===== */
+.raised{display:flex;flex-direction:column;gap:.3em;margin-top:.35em;
+  font-size:calc(clamp(8.5px,.58cqw,12.5px) * var(--s));font-weight:700}
+.raised-n{display:flex;align-items:baseline;gap:.5em;white-space:nowrap}
+.raised-n b{color:#7BE3A6;font-weight:800}
+.raised-n i{font-style:normal;font-weight:600;color:var(--txt-faint)}
+.raised-n u{text-decoration:none;font-weight:800;color:var(--txt-dim);
+  padding:0 .45em;border-radius:999px;background:rgba(var(--txt-rgb),.1)}
+.raised-n s{text-decoration:none;font-weight:600;color:var(--txt-faint)}
+.raised-bar{display:block;width:100%;height:calc(clamp(3px,.24cqh,5px) * var(--s));
+  border-radius:999px;background:rgba(var(--txt-rgb),.14);overflow:hidden}
+.raised-bar > span{display:block;height:100%;border-radius:999px;background:var(--house);
+  transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.raised.is-done .raised-n b,.raised.is-done .raised-n u{color:#7BE3A6}
+.raised.is-done .raised-bar > span{background:#7BE3A6}
+.raised.is-zero .raised-n b{color:var(--txt-faint)}
+/* השורה בכרטיס הבית: שם וסכום בשורה אחת, הפס תופס את כל הרוחב מתחתם.
+   הפס הוא ילד שלישי ברשת ולכן חוצה את שתי העמודות, בלי לדחוף את הסכום. */
+.row--raised{row-gap:.3em}
+.rrow{grid-column:1 / -1;display:flex;align-items:center;gap:.5em;width:100%;
+  font-size:calc(clamp(8px,.5cqw,11px) * var(--s));font-weight:700}
+.rrow-bar{flex:1 1 auto;min-width:0;height:calc(clamp(2.5px,.2cqh,4px) * var(--s));
+  border-radius:999px;background:rgba(var(--txt-rgb),.15);overflow:hidden}
+.rrow-bar > span{display:block;height:100%;border-radius:999px;background:var(--house);
+  transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.rrow-n{flex:none;color:var(--txt-faint);white-space:nowrap}
+.rrow.is-done .rrow-bar > span{background:#7BE3A6}
+.rrow.is-done .rrow-n{color:#7BE3A6}
 .lrow-goal{display:flex;align-items:baseline;gap:.12em;font-size:var(--fs-lgoal);font-weight:800;color:var(--gold);white-space:nowrap}
 .lrow-goal .cur{font-size:.58em;font-weight:700;opacity:.85}
 .lrow--under{opacity:.6}
@@ -798,9 +846,14 @@ body.is-fit{background:#000;overflow:hidden}
       </div>
     </div>
 
-    <div class="core">
-      <span class="core-k">סך כל היעדים</span>
-      <span class="core-v"><span class="num" id="grandTotal">0</span><span class="cur">₪</span></span>
+    <div class="core" id="core">
+      <span class="core-k" id="coreK">סך כל היעדים</span>
+      <span class="core-v"><span class="num" id="raisedTotal">0</span><span class="cur">₪</span></span>
+      <div class="core-bar"><u id="raisedBar"></u></div>
+      <div class="core-sub">
+        <span id="campWrap"><i>סך הקמפיין</i><b class="num" id="campaignTotal">—</b></span>
+        <span><i>מתוך התחייבויות</i><b class="num" id="grandTotal">0</b></span>
+      </div>
     </div>
 
     <div class="hdr-side hdr-end">
@@ -1176,7 +1229,8 @@ window.BHG_PROBE = async function(){
     try {
       const r = await fetch(`${BHG_API}/campaign/${h.id}/teams?limit=1`, {cache:'no-store'});
       return h.id + ':' + (r.headers.get('x-total-teams') || '?') +
-                    ':' + (r.headers.get('x-campaign-total-goal') || '?');
+                    ':' + (r.headers.get('x-campaign-total-goal') || '?') +
+                    ':' + (r.headers.get('x-campaign-total-amount') || '?');
     } catch(e){ return h.id + ':err'; }
   }));
   return houses.length + '#' + sigs.join('|');
@@ -1216,6 +1270,31 @@ async function bhgFetchHouses() {
  *    אין meta עם סך הכל, לכן מעמדים עד שעמוד מחזיר פחות מ-limit.
  *    ל-team אין שום שדה זמן. goal_due_date קיים אבל null.
  * ------------------------------------------------------------------------- */
+/* סך הגיוס של הקמפיין כולו, כולל תרומות שלא עברו דרך שגריר.
+   זו בדיוק הקריאה שדף צ'רידי עושה לעצמו: קמפיין האב עם איחוד הבתים.
+   התקרה של הנקודה הזו היא 100 רשומות לעמוד, ולכן מושכים בעמודים.
+   נמדד: 184 תרומות = שני עמודים = כ-350 אלפיות שנייה. */
+let BHG_RAISED_CACHE = null, BHG_RAISED_AT = 0;
+async function bhgFetchCampaignRaised(){
+  if(BHG_RAISED_CACHE !== null && Date.now() - BHG_RAISED_AT < 55000) return BHG_RAISED_CACHE;
+  let sum = 0, total = 0, got = 0;
+  for(let off = 0; off < 5000; off += 100){
+    const url = `${BHG_API}/campaign/${BHG_PARENT}/donations` +
+                `?limit=100&offset=${off}&sortBy=-time&include_children_campaign_donations=1`;
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('donations HTTP ' + r.status);
+    total = Number(r.headers.get('x-total-donations') || 0);
+    const rows = (await r.json()).data || [];
+    if(!rows.length) break;
+    for(const d of rows) sum += Number((d.attributes || d).total) || 0;
+    got += rows.length;
+    if(got >= total || rows.length < 100) break;
+  }
+  BHG_RAISED_CACHE = { amount: sum, donations: total };
+  BHG_RAISED_AT = Date.now();
+  return BHG_RAISED_CACHE;
+}
+
 async function bhgFetchTeams(campaignId) {
   const out = [];
   for (let offset = 0; offset < 3000; offset += BHG_PAGE) {
@@ -1345,6 +1424,12 @@ window.BHG_FETCH = async function () {
           id:        tid || t.id,
           name:      String(a.name || '').trim() || 'ללא שם',
           goal:      Math.max(0, Number(a.goal) || 0),
+          /* donated ו-donation_n מגיעים בכל משיכת שגרירים ממילא,
+             ולכן "כמה גייס" לא עולה אף בקשה נוספת. */
+          raised:    Math.max(0, Number(a.donated) || 0),
+          donors:    Math.max(0, Number(a.donation_n) || 0),
+          /* דף השגריר הציבורי בצ'רידי: shortlink של הבית ואז של השגריר */
+          link:      (h.slug && a.shortlink) ? `https://www.charidy.com/${h.slug}/${a.shortlink}` : null,
           createdAt: ts ? new Date(ts * 1000).toISOString() : null,
           cats
         };
@@ -1359,6 +1444,14 @@ window.BHG_FETCH = async function () {
     };
   }));
 
+  /* רק מסך ההקרנה והניהול מושכים את סכום הקמפיין. מאה צופים בנייד
+     שמושכים שני עמודי תרומות כל דקה זה עומס מיותר על השרת. */
+  let campaignRaised = null;
+  if (!(typeof isAudience === 'function' && isAudience())) {
+    try { campaignRaised = await bhgFetchCampaignRaised(); }
+    catch (e) { console.warn('[BHG] סכום הקמפיין לא נטען', e); }
+  }
+
   if (isFirst) seen.baseline = nowSec;
   bhgSaveSeen(seen);
   window.BHG_LAST_UPDATE = newestAll || nowSec;
@@ -1367,6 +1460,8 @@ window.BHG_FETCH = async function () {
     generatedAt: new Date().toISOString(),
     lastActivity: newestAll ? new Date(newestAll * 1000).toISOString() : null,
     currency: 'ILS',
+    campaignRaised: campaignRaised ? campaignRaised.amount : null,
+    campaignDonations: campaignRaised ? campaignRaised.donations : null,
     campaigns
   };
 };
@@ -1495,6 +1590,7 @@ const DEFAULTS = {
   houseImages: {},   // { "שם הבית": "data:image/..." }
   houseHidden: {},   // { "שם הבית": true } = הבית לא מופיע במסך כלל ולא נספר
   countAll  : false, // true = גם הסכום ומספר היעדים סופרים את הכל, לא רק מפורסמים
+  showRaised: false, // להציג "גויס מתוך". נדלק בגרסת הבדיקה בלבד
   showCats  : true,  // הצגת הקטגוריה שנבחרה ליעד
   showCatsPage: true,// מסך סיכום של היעדים לפי קטגוריה
   autoSec   : 20,    // שניות השהיה במצב "אוטומטי בהשהיה"
@@ -1614,6 +1710,9 @@ function validatePayload(payload){
         id: a.id,
         name: String(a.name ?? '').trim() || 'ללא שם',
         goal: Math.max(0, Number(a.goal) || 0),
+        raised: Math.max(0, Number(a.raised) || 0),
+        donors: Math.max(0, Number(a.donors) || 0),
+        link: typeof a.link === 'string' && /^https:\/\//.test(a.link) ? a.link : null,
         createdAt: a.createdAt || null,
         cats: Array.isArray(a.cats) ? a.cats.filter(c=>c && c.title).map(c=>({
           title: String(c.title).trim(),
@@ -1625,6 +1724,9 @@ function validatePayload(payload){
     });
   }
   if(!out.length) return err('מערך campaigns ריק');
+  /* הסכום הכולל של הקמפיין נוסע לצד הרשימה, ולא בתוך אף בית */
+  out.campaignRaised    = Number(payload.campaignRaised) >= 0 ? Number(payload.campaignRaised) : null;
+  out.campaignDonations = Number(payload.campaignDonations) >= 0 ? Number(payload.campaignDonations) : null;
   const missingTime = out.some(c=>c.ambassadors.some(a=>a.goal>0 && !a.createdAt));
   const missingId   = out.some(c=>c.ambassadors.some(a=>a.goal>0 && !a.id));
   if(missingTime && missingId)
@@ -1718,6 +1820,43 @@ const chunk = (a,n) => { const o=[]; for(let i=0;i<a.length;i+=n) o.push(a.slice
    זה נתון של הארגון ולא של המסך, והוא אמור להרשים גם לפני שפרסמו אף אחד.
    הסכום ומספר מי שלקחו יעד נספרים לפי מה שמוצג, כדי שהמספר לא יסתור את
    השמות שעל המסך. המתג countAll בפאנל הופך גם אותם לספירה מלאה. */
+/* ===== מדדי גיוס =====
+   אלה המספרים שכל הסינונים והתגים נשענים עליהם. ההתקדמות נמדדת מול
+   ההתחייבות של השגריר ולא מול יעד הקמפיין, שנקבע בצ'רידי באופן
+   שרירותי ועומד על מיליון. */
+function ambStats(a){
+  const goal = Number(a.goal) || 0, raised = Number(a.raised) || 0;
+  const donors = Number(a.donors) || 0;
+  return {
+    goal, raised, donors,
+    pct: goal > 0 ? raised / goal : (raised > 0 ? 1 : 0),
+    avg: donors > 0 ? raised / donors : 0,
+    state: raised <= 0 ? (goal > 0 ? 'notStarted' : 'noGoal')
+         : goal <= 0   ? 'noGoal'
+         : raised >= goal ? 'done'
+         : raised / goal >= .75 ? 'close'
+         : raised / goal >= .25 ? 'onWay' : 'start'
+  };
+}
+const AMB_STATE_LABEL = { done:'השלים את היעד', close:'קרוב ליעד', onWay:'בדרך',
+                          start:'בתחילת הדרך', notStarted:'לא התחיל', noGoal:'בלי יעד' };
+/* ממוצע התרומה בכלל הקמפיין, כדי להשוות אליו שגריר בודד */
+function overallAvg(list){
+  let r = 0, d = 0;
+  list.forEach(c => c.ambassadors.forEach(a => { r += Number(a.raised)||0; d += Number(a.donors)||0; }));
+  return d > 0 ? r / d : 0;
+}
+function raisedTotals(list){
+  let raised = 0, donors = 0, committed = 0, done = 0, started = 0;
+  list.forEach(c => c.ambassadors.forEach(a => {
+    const st = ambStats(a);
+    raised += st.raised; donors += st.donors; committed += st.goal;
+    if(st.state === 'done') done++;
+    if(st.raised > 0) started++;
+  }));
+  return { raised, donors, committed, done, started, avg: donors ? raised/donors : 0 };
+}
+
 function totals(list){
   let listed=0, withGoal=0, grand=0;
   list.forEach(c=>c.ambassadors.forEach(a=>{
@@ -1811,10 +1950,12 @@ function cardHTML(c){
   } else {
     const items = rows.map((a,i)=>
       (i===cut ? `<li class="rows-sep">מתחת ל-${nf.format(CFG.threshold)} ₪</li>` : '') +
-      `<li class="row${a.goal?'':' row--none'}${a.under?' row--under':''}">
+      `<li class="row${a.goal?'':' row--none'}${a.under?' row--under':''}${
+            CFG.showRaised && a.goal>0 ? ' row--raised' : ''}">
          <span class="row-name" title="${esc(a.name)}">${esc(a.name)}</span>
          ${catsIcons(a)}
          <span class="row-goal num">${a.goal? nf.format(a.goal)+' ₪' : '—'}</span>
+         ${CFG.showRaised && a.goal>0 ? rowRaisedHTML(a) : ''}
        </li>`).join('');
     body = `<div class="rows-wrap"><ol class="rows">${items}</ol></div>`;
   }
@@ -1867,6 +2008,37 @@ function catsBlock(a){
     `<i>${c.count > 1 ? c.count + ' × ' : ''}${nf.format(c.price)} ₪</i></span>`).join('')}</span>`;
 }
 
+/* "גויס מתוך" עם פס דק בצבע הבית. הפס נמדד מול ההתחייבות של השגריר
+   עצמו ולא מול יעד הקמפיין, שנקבע בצ'רידי בנפרד. */
+/* גרסה קומפקטית לכרטיס הבית: הפס עצמו נושא את המידע, והמספר מצטמצם
+   לאחוז בלבד, כי בכרטיס יש מקום לשורה אחת בלבד לכל שגריר. */
+function rowRaisedHTML(a){
+  const st = ambStats(a);
+  if(st.goal <= 0) return '';
+  const pct = Math.min(100, Math.round(st.pct * 100));
+  const cls = st.state === 'done' ? ' is-done' : st.state === 'notStarted' ? ' is-zero' : '';
+  return `<span class="rrow${cls}">
+    <span class="rrow-bar"><span style="width:${pct}%"></span></span>
+    <span class="rrow-n">${st.raised > 0 ? nf.format(st.raised) + ' ₪ · ' : ''}${pct}%</span>
+  </span>`;
+}
+
+function raisedHTML(a){
+  if(!CFG.showRaised) return '';
+  const st = ambStats(a);
+  if(st.goal <= 0 && st.raised <= 0) return '';
+  const pct = Math.min(100, Math.round(st.pct * 100));
+  const cls = st.state === 'done' ? ' is-done' : st.state === 'notStarted' ? ' is-zero' : '';
+  return `<span class="raised${cls}">
+    <span class="raised-n">
+      <b class="num">${nf.format(st.raised)} ₪</b>
+      <i>מתוך ${nf.format(st.goal)}</i>
+      <u>${pct}%</u>${st.donors ? `<s>${st.donors} תורמים</s>` : ''}
+    </span>
+    <span class="raised-bar"><span style="width:${pct}%"></span></span>
+  </span>`;
+}
+
 function listRowHTML(a, i, offset, newestId){
   const isNew = newestId && keyOf(a) === newestId;
   return `<article class="lrow${isNew?' lrow--fresh':''}${a.under?' lrow--under':''}"
@@ -1876,6 +2048,7 @@ function listRowHTML(a, i, offset, newestId){
       <span class="lrow-name" title="${esc(a.name)}">${esc(a.name)}${isNew?'<b class="lrow-new">חדש</b>':''}</span>
       <span class="lrow-src" title="${esc(a.src)}">${esc(a.src)}</span>
       ${catsLine(a)}
+      ${raisedHTML(a)}
     </span>
     <span class="lrow-goal"><span class="num">${nf.format(a.goal)}</span><span class="cur">₪</span></span>
   </article>`;
@@ -2025,6 +2198,24 @@ function render(){
   countUp($('grandTotal'), t.grand, 900);
   countUp($('statListed'), t.listed, 700);
   countUp($('statGoals'),  t.withGoal, 700);
+
+  /* כשתצוגת הגיוס כבויה הכותרת נשארת בדיוק כפי שהייתה: סך היעדים
+     בגדול, בלי שורת משנה ובלי פס. */
+  const showR = !!CFG.showRaised;
+  $('coreK').textContent = showR ? 'גויס עד כה' : 'סך כל היעדים';
+  $('core').classList.toggle('core--raised', showR);
+  if(!showR){
+    countUp($('raisedTotal'), t.grand, 900);
+  } else {
+    const rt = raisedTotals(vis());
+    countUp($('raisedTotal'), rt.raised, 900);
+    const src = CFG.demo ? demoCache : LIVE;
+    const camp = (src && src.campaignRaised != null) ? src.campaignRaised : null;
+    $('campaignTotal').textContent = camp != null ? nf.format(camp) : '—';
+    $('campWrap').style.visibility = camp != null ? '' : 'hidden';
+    $('raisedBar').style.width =
+      (t.grand > 0 ? Math.min(100, rt.raised / t.grand * 100) : 0).toFixed(1) + '%';
+  }
 
   $('pager').style.visibility = slides.length>1 ? 'visible':'hidden';
   go(index,false);

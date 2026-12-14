@@ -67,7 +67,7 @@ function demoData(){
   const per = titles.map((_,i)=> Math.floor(N/n) + (i < N % n ? 1 : 0));
   const T0 = Date.now();
   let k = 0;
-  return titles.map((title,i)=>({ id:'cmp_'+String(i+1).padStart(3,'0'), title,
+  const out = titles.map((title,i)=>({ id:'cmp_'+String(i+1).padStart(3,'0'), title,
     ambassadors: Array.from({length:per[i]},()=>{
     k++;
     /* הזמנים מפוזרים בין הבתים, אחרת "החדשים ביותר" כולם מאותו בית */
@@ -76,6 +76,24 @@ function demoData(){
              name: `${DEMO_FIRST[k%DEMO_FIRST.length]} ${DEMO_SECOND[(k*5)%DEMO_SECOND.length]}`,
              goal: DEMO_GOALS[(k*7)%DEMO_GOALS.length],
              createdAt: new Date(T0 - age).toISOString(),
+             /* פיזור שמכסה את כל המצבים: לא התחילו, התחילו ונתקעו,
+                באמצע, קרובים ליעד, ועברו אותו. גם תורם בודד גדול
+                וגם הרבה תורמים קטנים. */
+             ...(function(){
+               const g = DEMO_GOALS[(k*7)%DEMO_GOALS.length];
+               const bucket = (k*53) % 100;
+               let pct = bucket < 26 ? 0
+                       : bucket < 42 ? 0.05 + ((k*11)%18)/100
+                       : bucket < 66 ? 0.28 + ((k*13)%42)/100
+                       : bucket < 86 ? 0.76 + ((k*17)%22)/100
+                       :               1.02 + ((k*19)%55)/100;
+               const raised = Math.round(g * pct / 50) * 50;
+               const donors = raised <= 0 ? 0
+                            : (k % 9 === 0) ? 1
+                            : Math.max(1, Math.round(raised / (350 + ((k*29)%1400))));
+               return { raised, donors,
+                        link: 'https://www.charidy.com/beithagalgalim' + (1+(i%9)) + '/c' + k };
+             })(),
              /* פיזור לא אחיד בין שש הקטגוריות, כמו בקמפיין אמיתי */
              cats: ((k*31)%10 < 4) ? [] :
                Array.from({length: 1 + ((k*17)%3===0 ? 1 : 0)}, (_,j)=>{
@@ -83,6 +101,11 @@ function demoData(){
                  return {title:c.title, price:c.price, count: 1 + ((k*13+j*5)%3), image:null};
                }) };
   })}));
+  out.campaignRaised = Math.round(out.reduce((s,c)=>
+    s + c.ambassadors.reduce((x,a)=>x + (a.raised||0), 0), 0) * 1.08 / 50) * 50;
+  out.campaignDonations = out.reduce((s,c)=>
+    s + c.ambassadors.reduce((x,a)=>x + (a.donors||0), 0), 0) + 37;
+  return out;
 }"""
     return head + gen + tail
 
@@ -102,6 +125,8 @@ def test_extra(s):
     s = demo_extra(s)
     # בבדיקה כל 300 מוצגים מיד, כדי לראות את הסליידר מלא
     s = one(s, "  approval  : true,", "  approval  : false,")
+    # תצוגת הגיוס נבחנת בטסט לפני שהיא עולה ללייב
+    s = one(s, "  showRaised: false,", "  showRaised: true, ")
     s = one(s, "  manual:   !d || d.manual === undefined ? true : d.manual !== false",
                "  manual:   !d || d.manual === undefined ? false : d.manual !== false")
     return s
