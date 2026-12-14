@@ -195,6 +195,7 @@ body{
 .core .core-bar,.core .core-sub{display:none}
 .core--raised .core-bar{display:block}
 .core--raised .core-sub{display:flex}
+.core--sums .core-sub{display:none}
 .core-bar{position:relative;margin:.55em auto 0;
   width:clamp(220px,26cqw,520px);height:calc(clamp(5px,.42cqh,9px) * var(--s));
   border-radius:999px;background:rgba(var(--txt-rgb),.13);overflow:hidden}
@@ -440,7 +441,7 @@ body{
 .hsum-n s{text-decoration:none;font-weight:800;color:var(--txt-dim);
   padding:.05em .45em;border-radius:999px;background:rgba(var(--txt-rgb),.1)}
 .sums{display:none;flex:0 0 auto;align-items:stretch;justify-content:center;
-  gap:clamp(8px,1cqw,20px);padding:.6cqh var(--pad) 0}
+  gap:clamp(8px,1cqw,20px);padding:.2cqh var(--pad) .7cqh}
 .sums.is-on{display:flex}
 .sum{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.15em;
   padding:.65cqh clamp(8px,.9cqw,18px);border-radius:10px;
@@ -978,6 +979,8 @@ body.is-fit{background:#000;overflow:hidden}
     </div>
   </header>
 
+  <div class="sums" id="sums"></div>
+
   <nav class="picker" id="picker" aria-label="בחירת בית"></nav>
 
   <div class="rule"></div>
@@ -989,7 +992,6 @@ body.is-fit{background:#000;overflow:hidden}
   <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
   <div class="test-tag">הדגמה · נתוני דוגמה</div>
   <div class="spot" id="spot" aria-live="polite"></div>
-  <div class="sums" id="sums"></div>
   <nav class="pager" id="pager" aria-label="דפדוף בין התצוגות">
     <button class="pager-btn" id="next" aria-label="הבא">‹</button>
     <div class="dots" id="dots"></div>
@@ -2560,6 +2562,9 @@ function render(){
   const showR = !!CFG.showRaised;
   $('coreK').textContent = showR ? 'גויס עד כה' : 'סך כל היעדים';
   $('core').classList.toggle('core--raised', showR);
+  /* שורת הסכומים נושאת את אותם מספרים, ולכן שורת המשנה של הכותרת
+     מיותרת כשהיא דולקת. הפס נשאר, הוא מידע ויזואלי ולא מספר. */
+  $('core').classList.toggle('core--sums', showR && !!CFG.showSums);
   if(!showR){
     countUp($('raisedTotal'), t.grand, 900);
   } else {
