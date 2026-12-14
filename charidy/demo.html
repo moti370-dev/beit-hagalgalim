@@ -338,7 +338,14 @@ body{
 .tb-row--head{font-size:calc(clamp(9px,.62cqw,13px) * var(--s));font-weight:700;
   color:var(--txt-faint);padding-bottom:.4cqh;border-bottom:1px solid rgba(var(--txt-rgb),.14)}
 .tb-row--head span{text-align:start}
-.tb-body{flex:1 1 auto;display:flex;flex-direction:column;gap:.35cqh;overflow:hidden}
+.tb-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:.35cqh;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  scrollbar-color:rgba(var(--txt-rgb),.3) transparent;padding-inline-end:.3cqw}
+.tb-body::-webkit-scrollbar{width:9px}
+.tb-body::-webkit-scrollbar-track{background:transparent}
+.tb-body::-webkit-scrollbar-thumb{background:rgba(var(--txt-rgb),.26);border-radius:999px}
+.tb-body .tb-row{flex:none}
+.tb-dash{color:var(--txt-faint)}
 .tb-body .tb-row{background:rgba(var(--house-rgb),.08);
   border-inline-start:3px solid var(--house)}
 .tb-row--notStarted{opacity:.62}
@@ -1106,6 +1113,8 @@ body.is-fit{background:#000;overflow:hidden}
       <div class="sw" id="swRaised" role="switch"></div></div>
     <div class="cp-row"><span>טבלת מעקב<br><small style="color:rgba(var(--txt-rgb),.4)">כל השגרירים עם סינון ומיון</small></span>
       <div class="sw" id="swTable" role="switch"></div></div>
+    <div class="cp-row"><span>כולל מי שלא לקח יעד<br><small style="color:rgba(var(--txt-rgb),.4)">בטבלת המעקב</small></span>
+      <div class="sw" id="swNoGoal" role="switch"></div></div>
     <div class="cp-row"><span>הצג קטגוריית יעד<br><small style="color:rgba(var(--txt-rgb),.4)">מה השגריר בחר לממן</small></span>
       <div class="sw" id="swCats" role="switch"></div></div>
     <div class="cp-row"><span>מסך סיכום לפי קטגוריה<br><small style="color:rgba(var(--txt-rgb),.4)">יחידות, כסף ופילוח לפי בתים</small></span>
@@ -1675,6 +1684,7 @@ const DEFAULTS = {
   countAll  : false, // true = גם הסכום ומספר היעדים סופרים את הכל, לא רק מפורסמים
   showRaised: true,  // להציג "גויס מתוך" בשורות
   showTable : true,  // טבלת מעקב: כל השגרירים בשורה אחת כל אחד
+  showNoGoal: false, // להציג בטבלה גם מי שלא לקח יעד
   tableRows : 18,    // כמה שורות בעמוד טבלה
   showCats  : true,  // הצגת הקטגוריה שנבחרה ליעד
   showCatsPage: true,// מסך סיכום של היעדים לפי קטגוריה
@@ -1921,7 +1931,7 @@ function ambStats(a){
   const donors = Number(a.donors) || 0;
   return {
     goal, raised, donors,
-    pct: goal > 0 ? raised / goal : (raised > 0 ? 1 : 0),
+    pct: goal > 0 ? raised / goal : 0,
     avg: donors > 0 ? raised / donors : 0,
     state: raised <= 0 ? (goal > 0 ? 'notStarted' : 'noGoal')
          : goal <= 0   ? 'noGoal'
@@ -2162,6 +2172,7 @@ function tableRows(){
   V.forEach(c => c.ambassadors.forEach(a => {
     if(TBL.house !== 'all' && c.title !== TBL.house) return;
     const st = ambStats(a);
+    if(!CFG.showNoGoal && st.goal <= 0) return;
     if(TBL.minDonors > 0 && st.donors >= TBL.minDonors) return;
     if(TBL.state !== 'all' && st.state !== TBL.state) return;
     if(TBL.onlyBelowAvg && !(st.donors > 0 && st.avg < overallAvg(V))) return;
@@ -2244,7 +2255,9 @@ function tableSlideHTML(slide){
       <span class="tb-house"><s></s>${esc(a.house)}</span>
       <span class="tb-num">${st.goal ? nf.format(st.goal) : '—'}</span>
       <span class="tb-num tb-raised">${st.raised ? nf.format(st.raised) : '—'}</span>
-      <span class="tb-pct"><u style="width:${Math.min(100,pct)}%"></u><b>${pct}%</b></span>
+      <span class="tb-pct">${st.goal > 0
+        ? `<u style="width:${pct}%"></u><b>${pct}%</b>`
+        : '<b class="tb-dash">—</b>'}</span>
       <span class="tb-num">${st.donors || '—'}</span>
       <span class="tb-num${low ? ' is-low' : ''}">${st.avg ? nf.format(Math.round(st.avg)) : '—'}</span>
       <span class="tb-last">${agoText(a.lastAt)}</span>
@@ -2360,14 +2373,13 @@ function buildSlides(){
   }
   /* הטבלה היא כלי ניהול עם שמונה עמודות. במסך נייד היא לא קריאה,
      ולכן היא מוצגת רק בפריסה הרחבה: מסך ההקרנה והמחשב. */
+  /* עמוד אחד נגלל. חלוקה לעשרות עמודים הפכה את הסבב האוטומטי
+     לבלתי שמיש, ובטבלת עבודה גלילה נוחה יותר מדפדוף. */
   if(CFG.showTable && !isStacked()){
     const rows = tableRows();
-    const per  = Math.max(6, Number(CFG.tableRows) || 18);
-    const pages = Math.max(1, Math.ceil(rows.length / per));
-    for(let i = 0; i < pages; i++)
-      out.push({ kind:'table', key:'table:' + i, label:'טבלת מעקב · ' +
-        (i*per+1) + '–' + Math.min(rows.length,(i+1)*per) + ' מתוך ' + rows.length,
-        rows: rows.slice(i*per, (i+1)*per), offset: i*per });
+    out.push({ kind:'table', key:'table:0',
+      label:'טבלת מעקב · ' + rows.length + ' שגרירים',
+      rows, offset: 0 });
   }
 
   if(CFG.showCatsPage && (!stacked || MOBILE_PICK === '__cats')){
@@ -3402,7 +3414,8 @@ range('rHold','vHold','holdSec',    v=>v+' שנ׳', Number);
 range('rSpot','vSpot','spotSec',    v=>v+' שנ׳', Number);
 range('rScale','vScale','s',        v=>Math.round(v*100)+'%', Number);
 range('rGap','vGap','gap',          v=>v+'px', Number);
-['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swSpot:spot','swCountAll:countAll','swCats:showCats','swCatsPage:showCatsPage']
+['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swSpot:spot','swCountAll:countAll','swCats:showCats','swCatsPage:showCatsPage',
+ 'swRaised:showRaised','swTable:showTable','swNoGoal:showNoGoal']
   .forEach(pair=>{ const [id,key]=pair.split(':'); sw(id,key); });
 /* מתג האישור בפאנל מפעיל את אותו דגל משותף שהכפתורים בראש הניהול מפעילים */
 $('swApproval').addEventListener('click', ()=> setManual(!MANUAL));
@@ -3462,7 +3475,7 @@ function syncPanel(){
 
   [['swAuto','auto'],['swAnim','animate'],['swMarq','marquee'],
    ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot'],['swCountAll','countAll'],['swCats','showCats'],['swCatsPage','showCatsPage'],
-   ['swRaised','showRaised'],['swTable','showTable']]
+   ['swRaised','showRaised'],['swTable','showTable'],['swNoGoal','showNoGoal']]
     .forEach(([id,key])=> $(id).classList.toggle('is-on', !!CFG[key]));
   $('swApproval').classList.toggle('is-on', MANUAL);
 

@@ -74,13 +74,14 @@ function demoData(){
     const age = ((k * 137) % N) * 70000;
     return { id:'amb_'+String(k).padStart(4,'0'),
              name: `${DEMO_FIRST[k%DEMO_FIRST.length]} ${DEMO_SECOND[(k*5)%DEMO_SECOND.length]}`,
-             goal: DEMO_GOALS[(k*7)%DEMO_GOALS.length],
+             goal: ((k*41) % 5 === 0) ? 0 : DEMO_GOALS[(k*7)%DEMO_GOALS.length],
              createdAt: new Date(T0 - age).toISOString(),
              /* פיזור שמכסה את כל המצבים: לא התחילו, התחילו ונתקעו,
                 באמצע, קרובים ליעד, ועברו אותו. גם תורם בודד גדול
                 וגם הרבה תורמים קטנים. */
              ...(function(){
-               const g = DEMO_GOALS[(k*7)%DEMO_GOALS.length];
+               /* חלק מהשגרירים רשומים ולא לקחו יעד, כמו בנתוני האמת */
+               const g = ((k*41) % 5 === 0) ? 0 : DEMO_GOALS[(k*7)%DEMO_GOALS.length];
                const bucket = (k*53) % 100;
                let pct = bucket < 26 ? 0
                        : bucket < 42 ? 0.05 + ((k*11)%18)/100
