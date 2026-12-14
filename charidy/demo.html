@@ -156,7 +156,9 @@ body{
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
 
 /* ---------------- header ---------------- */
-.hdr{position:relative;z-index:2;flex:0 0 auto;height:var(--hdr-h);
+/* גובה הכותרת נקבע לפי התוכן. בגובה קבוע, שורת המשנה של הגיוס
+   גלשה אל מתחת לכותרת ונחתה על סרגל הטבלה. */
+.hdr{position:relative;z-index:2;flex:0 0 auto;min-height:var(--hdr-h);
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
   gap:clamp(10px,2cqw,34px);padding:4px var(--pad) 0}
 .hdr-side{display:flex;align-items:center;gap:clamp(8px,1.2cqw,18px);min-width:0}
@@ -275,7 +277,8 @@ body{
   border:1px solid rgba(var(--house-rgb,255,255,255),.16)}
 .row-name{font-size:var(--fs-rowname);font-weight:600;line-height:1.2;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-.row-goal{font-size:var(--fs-rowgoal);font-weight:800;color:var(--gold-lite);white-space:nowrap}
+.row-goal{font-size:var(--fs-rowgoal);font-weight:800;color:var(--gold);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
 .row--none .row-goal{color:var(--txt-faint);font-weight:700}
 .row--under{opacity:.58;background:rgba(var(--txt-rgb),.028)}
 .row--under .row-goal{color:rgba(var(--txt-rgb),.62)}
@@ -316,28 +319,39 @@ body{
 /* ===== טבלת מעקב =====
    מינימליסטית בכוונה: אין כרטיסים ואין צללים, רק עמודות מיושרות
    שאפשר לסרוק בעין ולהשוות ביניהן. */
-.slide--table{display:block;padding:0 var(--pad)}
-.tbar{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(6px,.7cqw,14px);
-  margin-bottom:.7cqh;padding:.7cqh clamp(8px,.8cqw,16px);border-radius:11px;
+.slide--table{display:flex;flex-direction:column;min-height:0;padding:0 var(--pad) .4cqh}
+.tbar{display:flex;align-items:center;flex-wrap:wrap;gap:.5em clamp(10px,1.1cqw,22px);
+  margin-bottom:.55cqh;padding:.6cqh clamp(10px,.9cqw,18px);border-radius:10px;
   background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.12);
-  font-size:calc(clamp(9px,.66cqw,13px) * var(--s))}
-.tbar label{display:flex;align-items:center;gap:.45em;color:var(--txt-faint);font-weight:600}
+  font-size:calc(clamp(9px,.64cqw,13px) * var(--s))}
+.tbar-t{font-weight:800;color:var(--gold);letter-spacing:.02em}
+.tbar label{display:flex;align-items:center;gap:.45em;color:var(--txt-faint);font-weight:600;
+  white-space:nowrap}
+.tbar select{max-width:13em}
 .tbar select,.tbar input{font-family:inherit;font-size:1em;font-weight:700;color:var(--txt);
-  background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);border-radius:7px;padding:.3em .6em}
+  background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);border-radius:7px;padding:.32em .7em}
 .tbar input{width:4.5em}
 .tbar button{font-family:inherit;font-size:1em;font-weight:700;color:var(--txt-dim);cursor:pointer;
   background:rgba(var(--txt-rgb),.08);border:1px solid rgba(var(--txt-rgb),.2);
   border-radius:7px;padding:.35em .8em}
 .tbar button.is-on{background:rgba(var(--acc-rgb),.9);border-color:var(--gold);color:var(--on-acc)}
 .tbar-n{margin-inline-start:auto;color:var(--txt-faint);font-weight:700}
-.tb{display:flex;flex-direction:column;height:100%;gap:.5cqh}
+.tb{display:flex;flex-direction:column;height:100%;gap:.4cqh;min-height:0}
+/* רוחבי העמודות נקבעים לפי התוכן שבהן: שם ובית צריכים מקום, מספרים
+   לא. ההצמדה לימין במספרים מאפשרת להשוות ספרות זו מעל זו. */
 .tb-row{display:grid;align-items:center;
-  grid-template-columns:minmax(0,2.1fr) minmax(0,1.5fr) 1fr 1fr 1.25fr .8fr .9fr 1.1fr;
-  gap:clamp(6px,.8cqw,16px);padding:.75cqh clamp(8px,.8cqw,16px);border-radius:9px;
-  font-size:calc(clamp(10px,.78cqw,16px) * var(--s))}
+  grid-template-columns:minmax(0,1.7fr) minmax(0,1.6fr) .75fr .85fr 1.45fr .62fr .8fr 1fr;
+  gap:clamp(5px,.6cqw,13px);padding:.62cqh clamp(7px,.7cqw,14px);border-radius:8px;
+  font-size:calc(clamp(10px,.74cqw,15px) * var(--s))}
 .tb-row--head{font-size:calc(clamp(9px,.62cqw,13px) * var(--s));font-weight:700;
   color:var(--txt-faint);padding-bottom:.4cqh;border-bottom:1px solid rgba(var(--txt-rgb),.14)}
-.tb-row--head span{text-align:start}
+.tb-h{display:flex;align-items:center;gap:.4em;width:100%;padding:.2em 0;cursor:pointer;
+  font-family:inherit;font-size:1em;font-weight:700;text-align:start;color:var(--txt-faint);
+  background:none;border:0;border-radius:5px}
+.tb-h i{font-style:normal;font-size:.85em;opacity:.45}
+.tb-h:hover{color:var(--txt-dim)}
+.tb-h.is-on{color:var(--gold)}
+.tb-h.is-on i{opacity:1}
 .tb-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:.35cqh;
   overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
   scrollbar-color:rgba(var(--txt-rgb),.3) transparent;padding-inline-end:.3cqw}
@@ -356,14 +370,16 @@ body{
 .tb-house{display:flex;align-items:center;gap:.45em;font-size:.78em;color:var(--txt-dim);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-house s{flex:none;width:.6em;height:.6em;border-radius:50%;background:var(--house);text-decoration:none}
-.tb-num{font-weight:700;white-space:nowrap}
+.tb-num{font-weight:700;white-space:nowrap;text-align:start;
+  font-variant-numeric:tabular-nums}
 .tb-raised{color:#7BE3A6}
 .tb-num.is-low{color:#FFB37A}
-.tb-pct{position:relative;display:flex;align-items:center;gap:.5em}
+.tb-pct{position:relative;display:flex;align-items:center;gap:.5em;overflow:hidden;
+  font-variant-numeric:tabular-nums}
 .tb-pct u{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);
   height:.5em;border-radius:999px;background:var(--house);opacity:.35;text-decoration:none}
 .tb-pct b{position:relative;font-weight:800}
-.tb-last{font-size:.78em;color:var(--txt-faint);white-space:nowrap}
+.tb-last{font-size:.8em;color:var(--txt-faint);white-space:nowrap;text-align:start}
 
 /* ===== כמה גויס ===== */
 /* גויס ויעד באותו גודל בדיוק, כדי שהעין תשווה ביניהם ולא תעדיף אחד.
@@ -386,15 +402,20 @@ body{
 /* השורה בכרטיס הבית: שם וסכום בשורה אחת, הפס תופס את כל הרוחב מתחתם.
    הפס הוא ילד שלישי ברשת ולכן חוצה את שתי העמודות, בלי לדחוף את הסכום. */
 .row--raised{row-gap:.3em}
-.rrow{grid-column:1 / -1;display:flex;align-items:center;gap:.5em;width:100%;
-  font-size:calc(clamp(8px,.5cqw,11px) * var(--s));font-weight:700}
+/* כלל צבע אחד בכל המסכים: זהב הוא היעד שנלקח, ירוק הוא הכסף שנכנס.
+   הסכום שגויס גדול כמעט כמו היעד, כדי שאפשר יהיה להשוות ביניהם. */
+.rrow{grid-column:1 / -1;display:flex;align-items:center;gap:.6em;width:100%;
+  font-size:calc(clamp(10px,.66cqw,14px) * var(--s));font-weight:700}
+.rrow-v{flex:none;color:#7BE3A6;font-weight:800;font-variant-numeric:tabular-nums}
+.rrow-p{flex:none;text-decoration:none;font-weight:800;font-size:.8em;color:var(--txt-dim);
+  padding:.05em .45em;border-radius:999px;background:rgba(var(--txt-rgb),.12)}
+.rrow.is-zero .rrow-v{color:var(--txt-faint)}
+.rrow.is-done .rrow-v{color:#7BE3A6}
 .rrow-bar{flex:1 1 auto;min-width:0;height:calc(clamp(2.5px,.2cqh,4px) * var(--s));
   border-radius:999px;background:rgba(var(--txt-rgb),.15);overflow:hidden}
 .rrow-bar > span{display:block;height:100%;border-radius:999px;background:var(--house);
   transition:width .5s cubic-bezier(.2,.7,.2,1)}
-.rrow-n{flex:none;color:var(--txt-faint);white-space:nowrap}
 .rrow.is-done .rrow-bar > span{background:#7BE3A6}
-.rrow.is-done .rrow-n{color:#7BE3A6}
 .lrow-goal{display:flex;align-items:baseline;gap:.12em;font-size:var(--fs-lgoal);font-weight:800;color:var(--gold);white-space:nowrap}
 .lrow-goal .cur{font-size:.58em;font-weight:700;opacity:.85}
 .lrow--under{opacity:.6}
@@ -404,6 +425,31 @@ body{
   font-size:calc(clamp(13px,1.1cqw,19px) * var(--s))}
 
 /* ---------------- pager ---------------- */
+/* ===== שורת סכומים ===== */
+/* הסכומים בתוך כרטיס הבית */
+.hsum{display:flex;flex-direction:column;gap:.3em;width:100%;margin-top:.5em}
+.hsum-bar{display:block;width:100%;height:calc(clamp(4px,.3cqh,7px) * var(--s));
+  border-radius:999px;background:rgba(var(--txt-rgb),.14);overflow:hidden}
+.hsum-bar u{display:block;height:100%;border-radius:999px;text-decoration:none;
+  background:linear-gradient(90deg,var(--house),#7BE3A6);
+  transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.hsum-n{display:flex;align-items:baseline;justify-content:center;gap:.45em;flex-wrap:wrap;
+  font-size:calc(clamp(9px,.62cqw,13px) * var(--s));font-weight:700}
+.hsum-n b{color:#7BE3A6;font-weight:800}
+.hsum-n i{font-style:normal;font-weight:600;color:var(--txt-faint)}
+.hsum-n s{text-decoration:none;font-weight:800;color:var(--txt-dim);
+  padding:.05em .45em;border-radius:999px;background:rgba(var(--txt-rgb),.1)}
+.sums{display:none;flex:0 0 auto;align-items:stretch;justify-content:center;
+  gap:clamp(8px,1cqw,20px);padding:.6cqh var(--pad) 0}
+.sums.is-on{display:flex}
+.sum{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.15em;
+  padding:.65cqh clamp(8px,.9cqw,18px);border-radius:10px;
+  background:rgba(var(--txt-rgb),.06);border:1px solid rgba(var(--txt-rgb),.13)}
+.sum i{font-style:normal;font-weight:600;color:var(--txt-faint);white-space:nowrap;
+  font-size:calc(clamp(9px,.62cqw,13px) * var(--s))}
+.sum b{font-weight:800;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums;
+  font-size:calc(clamp(13px,1.05cqw,22px) * var(--s))}
+.sum--raised b{color:#7BE3A6}
 .pager{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
   gap:clamp(10px,1.4cqw,20px);padding:10px var(--pad) 12px;min-width:0;
   /* רוחב פנוי בשני הצדדים, כדי שכפתור ההגדרות הצף לא יכסה את החץ */
@@ -420,6 +466,13 @@ body{
 .pager-btn.is-paused{background:var(--gold);color:var(--on-acc);border-color:var(--gold)}
 .dots{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;
   overflow:hidden;flex-wrap:nowrap}
+.dots--many{gap:10px}
+.dots--many select{max-width:clamp(150px,20cqw,330px);font-family:inherit;font-weight:700;
+  font-size:calc(clamp(10px,.7cqw,14px) * var(--s));color:var(--txt);
+  background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);border-radius:8px;padding:.3em .7em}
+.dots--many select option{background:#101a3d;color:#fff}
+.dots-n{flex:none;font-weight:800;color:var(--txt-faint);white-space:nowrap;
+  font-size:calc(clamp(10px,.7cqw,14px) * var(--s))}
 .dot{position:relative;flex:0 1 34px;width:34px;min-width:9px;height:6px;border-radius:999px;cursor:pointer;overflow:hidden;background:rgba(var(--txt-rgb),.16);border:0}
 .dot--list{background:rgba(var(--acc2-rgb),.2)}
 .dot span{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--gold-lite),var(--gold))}
@@ -936,6 +989,7 @@ body.is-fit{background:#000;overflow:hidden}
   <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
   <div class="test-tag">הדגמה · נתוני דוגמה</div>
   <div class="spot" id="spot" aria-live="polite"></div>
+  <div class="sums" id="sums"></div>
   <nav class="pager" id="pager" aria-label="דפדוף בין התצוגות">
     <button class="pager-btn" id="next" aria-label="הבא">‹</button>
     <div class="dots" id="dots"></div>
@@ -1115,6 +1169,8 @@ body.is-fit{background:#000;overflow:hidden}
       <div class="sw" id="swTable" role="switch"></div></div>
     <div class="cp-row"><span>כולל מי שלא לקח יעד<br><small style="color:rgba(var(--txt-rgb),.4)">בטבלת המעקב</small></span>
       <div class="sw" id="swNoGoal" role="switch"></div></div>
+    <div class="cp-row"><span>שורת סכומים<br><small style="color:rgba(var(--txt-rgb),.4)">צמודה בתחתית המסך</small></span>
+      <div class="sw" id="swSums" role="switch"></div></div>
     <div class="cp-row"><span>הצג קטגוריית יעד<br><small style="color:rgba(var(--txt-rgb),.4)">מה השגריר בחר לממן</small></span>
       <div class="sw" id="swCats" role="switch"></div></div>
     <div class="cp-row"><span>מסך סיכום לפי קטגוריה<br><small style="color:rgba(var(--txt-rgb),.4)">יחידות, כסף ופילוח לפי בתים</small></span>
@@ -1685,6 +1741,7 @@ const DEFAULTS = {
   showRaised: true,  // להציג "גויס מתוך" בשורות
   showTable : true,  // טבלת מעקב: כל השגרירים בשורה אחת כל אחד
   showNoGoal: false, // להציג בטבלה גם מי שלא לקח יעד
+  showSums  : true,  // שורת סכומים צמודה בתחתית
   tableRows : 18,    // כמה שורות בעמוד טבלה
   showCats  : true,  // הצגת הקטגוריה שנבחרה ליעד
   showCatsPage: true,// מסך סיכום של היעדים לפי קטגוריה
@@ -2086,6 +2143,7 @@ function cardHTML(c){
     <div class="card-total">
       <span class="k">סך היעדים</span>
       <span class="v"><span class="num">${nf.format(total)}</span><span class="cur">₪</span></span>
+      ${houseSumsHTML(c, total)}
     </div>
     ${body}
     ${hidden ? `<p class="card-hidden">+${hidden} מתחת לסף, לא מוצגים</p>` : ''}
@@ -2133,8 +2191,9 @@ function rowRaisedHTML(a){
   const pct = Math.min(100, Math.round(st.pct * 100));
   const cls = st.state === 'done' ? ' is-done' : st.state === 'notStarted' ? ' is-zero' : '';
   return `<span class="rrow${cls}">
-    <span class="rrow-bar"><span style="width:${pct}%"></span></span>
-    <span class="rrow-n">${st.raised > 0 ? nf.format(st.raised) + ' ₪ · ' : ''}${pct}%</span>
+    <span class="rrow-bar"><span style="width:${Math.min(100,pct)}%"></span></span>
+    <b class="rrow-v">${st.raised > 0 ? nf.format(st.raised) + ' ₪' : '—'}</b>
+    <s class="rrow-p">${pct}%</s>
   </span>`;
 }
 
@@ -2164,8 +2223,14 @@ const TABLE_SORTS = {
   donors: { label:'תורמים',        get:a => ambStats(a).donors },
   avg:    { label:'ממוצע לתורם',   get:a => ambStats(a).avg },
   last:   { label:'עדכון אחרון',   get:a => a.lastAt ? Date.parse(a.lastAt) : 0 },
-  name:   { label:'שם',            get:a => a.name }
+  name:   { label:'שם',            get:a => a.name },
+  house:  { label:'בית',           get:a => a.house || '' }
 };
+/* איזו עמודה בטבלה מפעילה איזה מיון */
+const TABLE_COLS = [
+  ['name','שם'], ['house','בית'], ['goal','יעד'], ['raised','גויס'],
+  ['pct','%'], ['donors','תורמים'], ['avg','ממוצע'], ['last','עדכון אחרון']
+];
 function tableRows(){
   const V = vis();
   const rows = [];
@@ -2201,14 +2266,38 @@ function agoText(iso){
 
 /* סרגל הכלים של הטבלה. כל נגיעה בו עוצרת את ההחלפה האוטומטית, אחרת
    המסך היה בורח באמצע שינוי סינון. */
+/* שורת סכומים צמודה. ארבעת המספרים שמסכמים את מצב הקמפיין, תמיד
+   גלויים, בלי קשר למסך שמוצג. */
+/* אותם סכומים, ברמת הבית הבודד. הפס נמדד מול ההתחייבויות של הבית. */
+function houseSumsHTML(c, committed){
+  if(!CFG.showSums) return '';
+  let raised = 0, donors = 0;
+  c.ambassadors.forEach(a => { const st = ambStats(a); raised += st.raised; donors += st.donors; });
+  const pct = committed > 0 ? Math.min(100, Math.round(raised / committed * 100)) : 0;
+  return `<span class="hsum">
+    <span class="hsum-bar"><u style="width:${pct}%"></u></span>
+    <span class="hsum-n"><b>${nf.format(raised)} ₪</b>
+      <i>גויס</i><s>${pct}%</s><i>${nf.format(donors)} תורמים</i></span>
+  </span>`;
+}
+
+function sumsHTML(){
+  if(!CFG.showSums) return '';
+  const V = vis(), t = totals(V), rt = raisedTotals(V);
+  const src = CFG.demo ? demoCache : LIVE;
+  const camp = (src && src.campaignRaised != null) ? src.campaignRaised : null;
+  const cell = (k, v, cls) => `<div class="sum${cls ? ' ' + cls : ''}"><i>${k}</i><b>${v}</b></div>`;
+  return cell('סך היעדים', nf.format(t.grand) + ' ₪')
+       + cell('גויס מהשגרירים', nf.format(rt.raised) + ' ₪', 'sum--raised')
+       + cell('גויס בקמפיין', camp != null ? nf.format(camp) + ' ₪' : '—')
+       + cell('תורמים', nf.format(rt.donors));
+}
+
 function tableBarHTML(){
   const V = vis();
   const opt = (v,l,cur) => `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
   return `<div class="tbar">
-    <label>מיון
-      <select id="tbSort">${Object.keys(TABLE_SORTS).map(k=>opt(k,TABLE_SORTS[k].label,TBL.sort)).join('')}</select>
-    </label>
-    <button id="tbDir" title="הפוך כיוון">${TBL.desc ? '▼ מהגבוה' : '▲ מהנמוך'}</button>
+    <span class="tbar-t">סינון</span>
     <label>בית
       <select id="tbHouse">${opt('all','כל הבתים',TBL.house)}${V.map(c=>opt(c.title,c.title,TBL.house)).join('')}</select>
     </label>
@@ -2216,10 +2305,10 @@ function tableBarHTML(){
       <select id="tbState">${opt('all','הכול',TBL.state)}${
         Object.keys(AMB_STATE_LABEL).map(k=>opt(k,AMB_STATE_LABEL[k],TBL.state)).join('')}</select>
     </label>
-    <label>עד כמה תורמים
+    <label>עד תורמים
       <input type="number" id="tbMin" min="0" max="99" step="1" value="${TBL.minDonors}" placeholder="0">
     </label>
-    <button id="tbAvg" class="${TBL.onlyBelowAvg?'is-on':''}">ממוצע נמוך מהכללי</button>
+    <button id="tbAvg" class="${TBL.onlyBelowAvg?'is-on':''}">ממוצע נמוך</button>
     <button id="tbReset">נקה</button>
     <span class="tbar-n" id="tbCount"></span>
   </div>`;
@@ -2230,22 +2319,29 @@ function bindTableBar(){
   const stop = () => { if(CFG.auto){ CFG.auto = false; saveCfg(); syncPanel(); restart(); } };
   const re = () => { buildSlides(); render(); };
   const el = id => document.getElementById(id);
-  if(!el('tbSort')) return;
-  el('tbSort').addEventListener('change', function(){ stop(); TBL.sort = this.value; re(); });
-  el('tbDir').addEventListener('click', ()=>{ stop(); TBL.desc = !TBL.desc; re(); });
+  if(!el('tbHouse')) return;
   el('tbHouse').addEventListener('change', function(){ stop(); TBL.house = this.value; re(); });
   el('tbState').addEventListener('change', function(){ stop(); TBL.state = this.value; re(); });
   el('tbMin').addEventListener('input', function(){ stop(); TBL.minDonors = Math.max(0, Number(this.value)||0); re(); });
   el('tbAvg').addEventListener('click', ()=>{ stop(); TBL.onlyBelowAvg = !TBL.onlyBelowAvg; re(); });
+  document.querySelectorAll('.tb-h').forEach(h => h.addEventListener('click', ()=>{
+    stop();
+    const k = h.dataset.k;
+    if(TBL.sort === k) TBL.desc = !TBL.desc;
+    /* טקסט מתחיל מא׳, מספרים מתחילים מהגבוה */
+    else { TBL.sort = k; TBL.desc = (k !== 'name' && k !== 'house'); }
+    re();
+  }));
   el('tbReset').addEventListener('click', ()=>{ stop();
     TBL.sort='pct'; TBL.desc=true; TBL.minDonors=0; TBL.state='all'; TBL.house='all'; TBL.onlyBelowAvg=false; re(); });
 }
 
 function tableSlideHTML(slide){
   const avg = overallAvg(vis());
-  const head = `<div class="tb-row tb-row--head">
-    <span>שם</span><span>בית</span><span>יעד</span><span>גויס</span>
-    <span>%</span><span>תורמים</span><span>ממוצע</span><span>עדכון אחרון</span></div>`;
+  /* לחיצה על כותרת עמודה ממיינת לפיה. לחיצה חוזרת הופכת כיוון. */
+  const head = `<div class="tb-row tb-row--head">${TABLE_COLS.map(([k,l]) =>
+    `<button class="tb-h${TBL.sort===k?' is-on':''}" data-k="${k}">${l}` +
+    `<i>${TBL.sort===k ? (TBL.desc?'▼':'▲') : '⇅'}</i></button>`).join('')}</div>`;
   const body = slide.rows.map((a,i) => {
     const st = ambStats(a);
     const pct = Math.round(st.pct * 100);
@@ -2256,7 +2352,7 @@ function tableSlideHTML(slide){
       <span class="tb-num">${st.goal ? nf.format(st.goal) : '—'}</span>
       <span class="tb-num tb-raised">${st.raised ? nf.format(st.raised) : '—'}</span>
       <span class="tb-pct">${st.goal > 0
-        ? `<u style="width:${pct}%"></u><b>${pct}%</b>`
+        ? `<u style="width:${Math.min(100, pct)}%"></u><b>${pct}%</b>`
         : '<b class="tb-dash">—</b>'}</span>
       <span class="tb-num">${st.donors || '—'}</span>
       <span class="tb-num${low ? ' is-low' : ''}">${st.avg ? nf.format(Math.round(st.avg)) : '—'}</span>
@@ -2432,9 +2528,24 @@ function render(){
 
   bindTableBar();
 
+  { const sm = $('sums');
+    if(sm){ sm.innerHTML = sumsHTML(); sm.classList.toggle('is-on', !!CFG.showSums); } }
+
   const tb = $('toTable');
   if(tb) tb.classList.toggle('is-on', !!(slides[index] && slides[index].kind === 'table'));
 
+  /* מעל שמונה מסכים שרשרת הנקודות הופכת לקו דקורטיבי בלי שימוש.
+     במקומה בורר עמודים עם שמות, ומונה מיקום. */
+  const many = slides.length > 8;
+  $('dots').classList.toggle('dots--many', many);
+  if(many){
+    $('dots').innerHTML =
+      `<select id="pgSel" aria-label="מעבר למסך">${slides.map((s,i)=>
+        `<option value="${i}"${i===index?' selected':''}>${esc(s.label)}</option>`).join('')}</select>` +
+      `<b class="dots-n" dir="ltr">${index+1} / ${slides.length}</b>`;
+    const sel = document.getElementById('pgSel');
+    if(sel) sel.addEventListener('change', function(){ go(Number(this.value), true); });
+  } else
   $('dots').innerHTML = slides.map((s,i)=>
     `<button class="dot${s.kind==='list'?' dot--list':''}${s.kind==='cats'?' dot--cats':''}" data-i="${i}" aria-label="עמוד ${i+1}"><span></span></button>`).join('');
   $('dots').querySelectorAll('.dot').forEach(d=> d.addEventListener('click',()=>go(+d.dataset.i,true)));
@@ -3415,7 +3526,7 @@ range('rSpot','vSpot','spotSec',    v=>v+' שנ׳', Number);
 range('rScale','vScale','s',        v=>Math.round(v*100)+'%', Number);
 range('rGap','vGap','gap',          v=>v+'px', Number);
 ['swAuto:auto','swAnim:animate','swMarq:marquee','swHouses:showHouses','swAll:showAll','swDemo:demo','swSpot:spot','swCountAll:countAll','swCats:showCats','swCatsPage:showCatsPage',
- 'swRaised:showRaised','swTable:showTable','swNoGoal:showNoGoal']
+ 'swRaised:showRaised','swTable:showTable','swNoGoal:showNoGoal','swSums:showSums']
   .forEach(pair=>{ const [id,key]=pair.split(':'); sw(id,key); });
 /* מתג האישור בפאנל מפעיל את אותו דגל משותף שהכפתורים בראש הניהול מפעילים */
 $('swApproval').addEventListener('click', ()=> setManual(!MANUAL));
@@ -3475,7 +3586,7 @@ function syncPanel(){
 
   [['swAuto','auto'],['swAnim','animate'],['swMarq','marquee'],
    ['swHouses','showHouses'],['swAll','showAll'],['swDemo','demo'],['swSpot','spot'],['swCountAll','countAll'],['swCats','showCats'],['swCatsPage','showCatsPage'],
-   ['swRaised','showRaised'],['swTable','showTable'],['swNoGoal','showNoGoal']]
+   ['swRaised','showRaised'],['swTable','showTable'],['swNoGoal','showNoGoal'],['swSums','showSums']]
     .forEach(([id,key])=> $(id).classList.toggle('is-on', !!CFG[key]));
   $('swApproval').classList.toggle('is-on', MANUAL);
 
