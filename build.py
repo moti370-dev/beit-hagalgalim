@@ -91,7 +91,9 @@ function demoData(){
                const donors = raised <= 0 ? 0
                             : (k % 9 === 0) ? 1
                             : Math.max(1, Math.round(raised / (350 + ((k*29)%1400))));
-               return { raised, donors,
+               const lastAt = raised > 0
+                 ? new Date(T0 - ((k*83) % 2600) * 60000).toISOString() : null;
+               return { raised, donors, lastAt,
                         link: 'https://www.charidy.com/beithagalgalim' + (1+(i%9)) + '/c' + k };
              })(),
              /* פיזור לא אחיד בין שש הקטגוריות, כמו בקמפיין אמיתי */
@@ -127,6 +129,7 @@ def test_extra(s):
     s = one(s, "  approval  : true,", "  approval  : false,")
     # תצוגת הגיוס נבחנת בטסט לפני שהיא עולה ללייב
     s = one(s, "  showRaised: false,", "  showRaised: true, ")
+    s = one(s, "  showTable : false,", "  showTable : true, ")
     s = one(s, "  manual:   !d || d.manual === undefined ? true : d.manual !== false",
                "  manual:   !d || d.manual === undefined ? false : d.manual !== false")
     return s

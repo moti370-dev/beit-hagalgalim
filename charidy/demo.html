@@ -313,15 +313,62 @@ body{
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .lrow-src{font-size:var(--fs-lsrc);line-height:1.3;font-weight:700;color:var(--house,var(--ice));
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ===== טבלת מעקב =====
+   מינימליסטית בכוונה: אין כרטיסים ואין צללים, רק עמודות מיושרות
+   שאפשר לסרוק בעין ולהשוות ביניהן. */
+.slide--table{display:block;padding:0 var(--pad)}
+.tbar{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(6px,.7cqw,14px);
+  margin-bottom:.7cqh;padding:.7cqh clamp(8px,.8cqw,16px);border-radius:11px;
+  background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.12);
+  font-size:calc(clamp(9px,.66cqw,13px) * var(--s))}
+.tbar label{display:flex;align-items:center;gap:.45em;color:var(--txt-faint);font-weight:600}
+.tbar select,.tbar input{font-family:inherit;font-size:1em;font-weight:700;color:var(--txt);
+  background:#101a3d;border:1px solid rgba(var(--txt-rgb),.22);border-radius:7px;padding:.3em .6em}
+.tbar input{width:4.5em}
+.tbar button{font-family:inherit;font-size:1em;font-weight:700;color:var(--txt-dim);cursor:pointer;
+  background:rgba(var(--txt-rgb),.08);border:1px solid rgba(var(--txt-rgb),.2);
+  border-radius:7px;padding:.35em .8em}
+.tbar button.is-on{background:rgba(var(--acc-rgb),.9);border-color:var(--gold);color:var(--on-acc)}
+.tbar-n{margin-inline-start:auto;color:var(--txt-faint);font-weight:700}
+.tb{display:flex;flex-direction:column;height:100%;gap:.5cqh}
+.tb-row{display:grid;align-items:center;
+  grid-template-columns:minmax(0,2.1fr) minmax(0,1.5fr) 1fr 1fr 1.25fr .8fr .9fr 1.1fr;
+  gap:clamp(6px,.8cqw,16px);padding:.75cqh clamp(8px,.8cqw,16px);border-radius:9px;
+  font-size:calc(clamp(10px,.78cqw,16px) * var(--s))}
+.tb-row--head{font-size:calc(clamp(9px,.62cqw,13px) * var(--s));font-weight:700;
+  color:var(--txt-faint);padding-bottom:.4cqh;border-bottom:1px solid rgba(var(--txt-rgb),.14)}
+.tb-row--head span{text-align:start}
+.tb-body{flex:1 1 auto;display:flex;flex-direction:column;gap:.35cqh;overflow:hidden}
+.tb-body .tb-row{background:rgba(var(--house-rgb),.08);
+  border-inline-start:3px solid var(--house)}
+.tb-row--notStarted{opacity:.62}
+.tb-row--done{background:rgba(110,231,168,.12)!important}
+.tb-name{display:flex;align-items:baseline;gap:.5em;font-weight:700;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-name i{font-style:normal;font-size:.68em;font-weight:600;color:var(--txt-faint);min-width:2.2em}
+.tb-house{display:flex;align-items:center;gap:.45em;font-size:.78em;color:var(--txt-dim);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-house s{flex:none;width:.6em;height:.6em;border-radius:50%;background:var(--house);text-decoration:none}
+.tb-num{font-weight:700;white-space:nowrap}
+.tb-raised{color:#7BE3A6}
+.tb-num.is-low{color:#FFB37A}
+.tb-pct{position:relative;display:flex;align-items:center;gap:.5em}
+.tb-pct u{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);
+  height:.5em;border-radius:999px;background:var(--house);opacity:.35;text-decoration:none}
+.tb-pct b{position:relative;font-weight:800}
+.tb-last{font-size:.78em;color:var(--txt-faint);white-space:nowrap}
+
 /* ===== כמה גויס ===== */
-.raised{display:flex;flex-direction:column;gap:.3em;margin-top:.35em;
-  font-size:calc(clamp(8.5px,.58cqw,12.5px) * var(--s));font-weight:700}
-.raised-n{display:flex;align-items:baseline;gap:.5em;white-space:nowrap}
+/* גויס ויעד באותו גודל בדיוק, כדי שהעין תשווה ביניהם ולא תעדיף אחד.
+   var(--fs-lgoal) הוא אותו משתנה שמזין את הסכום של היעד. */
+.raised{display:flex;flex-direction:column;gap:.3em;margin-top:.4em;
+  font-size:var(--fs-lgoal);font-weight:800}
+.raised-n{display:flex;align-items:baseline;gap:.45em;white-space:nowrap}
 .raised-n b{color:#7BE3A6;font-weight:800}
-.raised-n i{font-style:normal;font-weight:600;color:var(--txt-faint)}
-.raised-n u{text-decoration:none;font-weight:800;color:var(--txt-dim);
-  padding:0 .45em;border-radius:999px;background:rgba(var(--txt-rgb),.1)}
-.raised-n s{text-decoration:none;font-weight:600;color:var(--txt-faint)}
+.raised-n i{font-style:normal;font-weight:600;font-size:.52em;color:var(--txt-faint)}
+.raised-n u{text-decoration:none;font-weight:800;font-size:.52em;color:var(--txt-dim);
+  padding:.1em .5em;border-radius:999px;background:rgba(var(--txt-rgb),.1)}
+.raised-n s{text-decoration:none;font-weight:600;font-size:.52em;color:var(--txt-faint)}
 .raised-bar{display:block;width:100%;height:calc(clamp(3px,.24cqh,5px) * var(--s));
   border-radius:999px;background:rgba(var(--txt-rgb),.14);overflow:hidden}
 .raised-bar > span{display:block;height:100%;border-radius:999px;background:var(--house);
@@ -357,6 +404,8 @@ body{
 .pager::before,.pager::after{content:'';flex:none;width:46px}
 /* החצים והכפתורים אף פעם לא נדחקים החוצה: רק הנקודות והכותרת
    מתכווצות. בלי זה, הרבה עמודים הבריחו את החץ אל מחוץ למסך. */
+.pager-btn--wide{width:auto!important;padding:0 .9em;font-size:calc(clamp(10px,.7cqw,14px) * var(--s));font-weight:800}
+.pager-btn--wide.is-on{background:rgba(var(--acc-rgb),.9);border-color:var(--gold);color:var(--on-acc)}
 .pager-btn{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;cursor:pointer;
   background:rgba(var(--txt-rgb),.05);border:1px solid rgba(var(--txt-rgb),.14);color:var(--txt);font-size:16px;line-height:1;
   transition:background .2s,transform .2s}
@@ -396,6 +445,7 @@ body{
 .cp input[type=range]{width:124px;accent-color:var(--gold);background:transparent}
 .cp input[type=number]{width:96px;padding:6px 8px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:800;
   background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.18);color:var(--gold-lite);text-align:center}
+.seg--wrap{flex-wrap:wrap}
 .seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .seg button{padding:5px 10px;border-radius:7px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
   background:rgba(var(--txt-rgb),.07);border:1px solid rgba(var(--txt-rgb),.14);color:var(--txt);line-height:1}
@@ -884,6 +934,7 @@ body.is-fit{background:#000;overflow:hidden}
     <div class="dots" id="dots"></div>
     <button class="pager-btn" id="prev" aria-label="קודם">›</button>
     <button class="pager-btn" id="pause" aria-label="השהיית ההחלפה">⏸</button>
+    <button class="pager-btn pager-btn--wide" id="toTable" aria-label="טבלת מעקב">טבלה</button>
     <span class="viewname" id="viewname"></span>
   </nav>
 </div>
@@ -1012,8 +1063,10 @@ body.is-fit{background:#000;overflow:hidden}
       </div>
     </div>
     <div class="cp-row"><span>סדר השגרירים בכרטיס</span>
-      <div class="seg" id="segCardSort">
-        <button data-v="new">החדש ראשון</button><button data-v="high">סכום גבוה</button>
+      <div class="seg seg--wrap" id="segCardSort">
+        <button data-v="new">החדש ראשון</button><button data-v="high">יעד גבוה</button>
+        <button data-v="raised">גויס הכי הרבה</button><button data-v="pctHigh">קרובים ליעד</button>
+        <button data-v="pctLow">רחוקים מהיעד</button><button data-v="donors">הכי הרבה תורמים</button>
       </div>
     </div>
     <div class="cp-row"><span>רוחב יעד לכרטיס<br><small style="color:rgba(var(--txt-rgb),.4)">רק במצב אוטו</small></span>
@@ -1078,9 +1131,12 @@ body.is-fit{background:#000;overflow:hidden}
   <div class="cp-grp">
     <h4>מיון ברשימת כל היעדים</h4>
     <div class="cp-row"><span>סדר</span>
-      <div class="seg" id="segSort">
+      <div class="seg seg--wrap" id="segSort">
         <button data-v="new">חדשים</button><button data-v="old">ישנים</button>
-        <button data-v="high">סכום גבוה</button><button data-v="low">סכום נמוך</button>
+        <button data-v="high">יעד גבוה</button><button data-v="low">יעד נמוך</button>
+        <button data-v="raised">גויס הכי הרבה</button><button data-v="pctHigh">קרובים ליעד</button>
+        <button data-v="pctLow">רחוקים מהיעד</button><button data-v="donors">הכי הרבה תורמים</button>
+        <button data-v="last">עודכנו לאחרונה</button>
       </div>
     </div>
   </div>
@@ -1275,10 +1331,14 @@ async function bhgFetchHouses() {
    התקרה של הנקודה הזו היא 100 רשומות לעמוד, ולכן מושכים בעמודים.
    נמדד: 184 תרומות = שני עמודים = כ-350 אלפיות שנייה. */
 let BHG_RAISED_CACHE = null, BHG_RAISED_AT = 0;
+/* קריאה אחת שמחזירה שלושה דברים: סך הקמפיין כולו, ולכל שגריר את
+   מספר התרומות ואת מועד התרומה האחרונה. השיוך הוא דרך team_id_list.
+   נמדד: 652 תרומות = שבעה עמודים. */
 async function bhgFetchCampaignRaised(){
   if(BHG_RAISED_CACHE !== null && Date.now() - BHG_RAISED_AT < 55000) return BHG_RAISED_CACHE;
   let sum = 0, total = 0, got = 0;
-  for(let off = 0; off < 5000; off += 100){
+  const byTeam = Object.create(null);
+  for(let off = 0; off < 20000; off += 100){
     const url = `${BHG_API}/campaign/${BHG_PARENT}/donations` +
                 `?limit=100&offset=${off}&sortBy=-time&include_children_campaign_donations=1`;
     const r = await fetch(url);
@@ -1286,11 +1346,22 @@ async function bhgFetchCampaignRaised(){
     total = Number(r.headers.get('x-total-donations') || 0);
     const rows = (await r.json()).data || [];
     if(!rows.length) break;
-    for(const d of rows) sum += Number((d.attributes || d).total) || 0;
+    for(const row of rows){
+      const d = row.attributes || row;
+      const amt = Number(d.total) || 0, at = Number(d.created_at) || 0;
+      sum += amt;
+      const ids = Array.isArray(d.team_id_list) ? d.team_id_list
+                : (Number(d.team_id) ? [d.team_id] : []);
+      for(const id of ids){
+        const k = String(id);
+        const e = byTeam[k] || (byTeam[k] = { n: 0, sum: 0, last: 0 });
+        e.n++; e.sum += amt; if(at > e.last) e.last = at;
+      }
+    }
     got += rows.length;
     if(got >= total || rows.length < 100) break;
   }
-  BHG_RAISED_CACHE = { amount: sum, donations: total };
+  BHG_RAISED_CACHE = { amount: sum, donations: total, byTeam };
   BHG_RAISED_AT = Date.now();
   return BHG_RAISED_CACHE;
 }
@@ -1451,6 +1522,14 @@ window.BHG_FETCH = async function () {
     try { campaignRaised = await bhgFetchCampaignRaised(); }
     catch (e) { console.warn('[BHG] סכום הקמפיין לא נטען', e); }
   }
+  /* מועד התרומה האחרונה לכל שגריר, מתוך אותה קריאה */
+  if (campaignRaised && campaignRaised.byTeam) {
+    for (const c of campaigns) for (const a of c.ambassadors) {
+      const e = campaignRaised.byTeam[String(a.id)];
+      if (e) { a.lastAt = e.last ? new Date(e.last * 1000).toISOString() : null;
+               if (!a.donors) a.donors = e.n; }
+    }
+  }
 
   if (isFirst) seen.baseline = nowSec;
   bhgSaveSeen(seen);
@@ -1591,6 +1670,8 @@ const DEFAULTS = {
   houseHidden: {},   // { "שם הבית": true } = הבית לא מופיע במסך כלל ולא נספר
   countAll  : false, // true = גם הסכום ומספר היעדים סופרים את הכל, לא רק מפורסמים
   showRaised: false, // להציג "גויס מתוך". נדלק בגרסת הבדיקה בלבד
+  showTable : false, // טבלת מעקב: כל השגרירים בשורה אחת כל אחד
+  tableRows : 18,    // כמה שורות בעמוד טבלה
   showCats  : true,  // הצגת הקטגוריה שנבחרה ליעד
   showCatsPage: true,// מסך סיכום של היעדים לפי קטגוריה
   autoSec   : 20,    // שניות השהיה במצב "אוטומטי בהשהיה"
@@ -1713,6 +1794,7 @@ function validatePayload(payload){
         raised: Math.max(0, Number(a.raised) || 0),
         donors: Math.max(0, Number(a.donors) || 0),
         link: typeof a.link === 'string' && /^https:\/\//.test(a.link) ? a.link : null,
+        lastAt: a.lastAt || null,
         createdAt: a.createdAt || null,
         cats: Array.isArray(a.cats) ? a.cats.filter(c=>c && c.title).map(c=>({
           title: String(c.title).trim(),
@@ -1899,13 +1981,21 @@ function allGoals(list){
     new : cmpNew,
     old : cmpOld,
     high: (x,y)=> (y.goal - x.goal) || cmpNew(x,y),
-    low : (x,y)=> (x.goal - y.goal) || cmpNew(x,y)
+    low : (x,y)=> (x.goal - y.goal) || cmpNew(x,y),
+    /* סדרים תפעוליים: מי מגייס, מי מתקדם, ומי מביא תורמים */
+    raised:  (x,y)=> (ambStats(y).raised - ambStats(x).raised) || cmpNew(x,y),
+    pctHigh: (x,y)=> (ambStats(y).pct - ambStats(x).pct) || cmpNew(x,y),
+    pctLow:  (x,y)=> (ambStats(x).pct - ambStats(y).pct) || cmpNew(x,y),
+    donors:  (x,y)=> (ambStats(y).donors - ambStats(x).donors) || cmpNew(x,y),
+    last:    (x,y)=> ((y.lastAt?Date.parse(y.lastAt):0) - (x.lastAt?Date.parse(x.lastAt):0)) || cmpNew(x,y)
   }[CFG.listSort] || cmpNew;
   return flat.sort(by);
 }
 const keyOf = a => (a.id || '') + '|' + (a.name || '') + '|' + (a.createdAt || '');
 let NEWEST_ID = null;
-const SORT_LABEL = {new:'החדשים ביותר', old:'הוותיקים ביותר', high:'הסכום הגבוה ביותר', low:'הסכום הנמוך ביותר'};
+const SORT_LABEL = {new:'החדשים ביותר', old:'הוותיקים ביותר', high:'הסכום הגבוה ביותר',
+  low:'הסכום הנמוך ביותר', raised:'הכי הרבה גויס', pctHigh:'הכי קרובים ליעד',
+  pctLow:'הכי רחוקים מהיעד', donors:'הכי הרבה תורמים', last:'עודכנו לאחרונה'};
 function countUp(el,to,ms){
   const from=Number(el.dataset.v||0);
   el.dataset.v=to;
@@ -1937,7 +2027,12 @@ function cardHTML(c){
   const withGoal= shown.filter(a=>a.goal>0).length;
   const total   = shown.reduce((s,a)=>s+a.goal,0);
   const sorted  = [...shown].sort(
-    CFG.cardSort === 'high' ? (a,b)=> (b.goal - a.goal) || cmpNew(a,b) : cmpNew);
+    ({ high:    (a,b)=> (b.goal - a.goal) || cmpNew(a,b),
+       raised:  (a,b)=> (ambStats(b).raised - ambStats(a).raised) || cmpNew(a,b),
+       pctHigh: (a,b)=> (ambStats(b).pct - ambStats(a).pct) || cmpNew(a,b),
+       pctLow:  (a,b)=> (ambStats(a).pct - ambStats(b).pct) || cmpNew(a,b),
+       donors:  (a,b)=> (ambStats(b).donors - ambStats(a).donors) || cmpNew(a,b)
+     }[CFG.cardSort]) || cmpNew);
   const {rows, hidden, cut} = applyThreshold(sorted);
 
   let body;
@@ -2037,6 +2132,115 @@ function raisedHTML(a){
     </span>
     <span class="raised-bar"><span style="width:${pct}%"></span></span>
   </span>`;
+}
+
+/* ===== טבלת מעקב =====
+   רשימה שטוחה של כל השגרירים מכל הבתים, עם המספרים שמאפשרים להשוות
+   ביניהם: יעד, גויס, תורמים, אחוז, ומתי נכנסה התרומה האחרונה. */
+const TABLE_SORTS = {
+  pct:    { label:'אחוז התקדמות', get:a => ambStats(a).pct },
+  raised: { label:'גויס',          get:a => ambStats(a).raised },
+  goal:   { label:'יעד',           get:a => ambStats(a).goal },
+  donors: { label:'תורמים',        get:a => ambStats(a).donors },
+  avg:    { label:'ממוצע לתורם',   get:a => ambStats(a).avg },
+  last:   { label:'עדכון אחרון',   get:a => a.lastAt ? Date.parse(a.lastAt) : 0 },
+  name:   { label:'שם',            get:a => a.name }
+};
+function tableRows(){
+  const V = vis();
+  const rows = [];
+  V.forEach(c => c.ambassadors.forEach(a => {
+    if(TBL.house !== 'all' && c.title !== TBL.house) return;
+    const st = ambStats(a);
+    if(TBL.minDonors > 0 && st.donors >= TBL.minDonors) return;
+    if(TBL.state !== 'all' && st.state !== TBL.state) return;
+    if(TBL.onlyBelowAvg && !(st.donors > 0 && st.avg < overallAvg(V))) return;
+    rows.push(Object.assign({}, a, { house: c.title, col: houseColor(c.title) }));
+  }));
+  const sorter = TABLE_SORTS[TBL.sort] || TABLE_SORTS.pct;
+  rows.sort((x,y) => {
+    const a = sorter.get(x), b = sorter.get(y);
+    const cmp = (typeof a === 'string') ? String(a).localeCompare(String(b),'he') : (a - b);
+    return TBL.desc ? -cmp : cmp;
+  });
+  return rows;
+}
+const TBL = { sort:'pct', desc:true, minDonors:0, state:'all', house:'all', onlyBelowAvg:false };
+
+function agoText(iso){
+  if(!iso) return '—';
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if(m < 1)   return 'עכשיו';
+  if(m < 60)  return 'לפני ' + m + ' דק׳';
+  const h = Math.round(m/60);
+  if(h < 24)  return 'לפני ' + h + ' שע׳';
+  const d = Math.round(h/24);
+  return 'לפני ' + d + ' ימים';
+}
+
+/* סרגל הכלים של הטבלה. כל נגיעה בו עוצרת את ההחלפה האוטומטית, אחרת
+   המסך היה בורח באמצע שינוי סינון. */
+function tableBarHTML(){
+  const V = vis();
+  const opt = (v,l,cur) => `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  return `<div class="tbar">
+    <label>מיון
+      <select id="tbSort">${Object.keys(TABLE_SORTS).map(k=>opt(k,TABLE_SORTS[k].label,TBL.sort)).join('')}</select>
+    </label>
+    <button id="tbDir" title="הפוך כיוון">${TBL.desc ? '▼ מהגבוה' : '▲ מהנמוך'}</button>
+    <label>בית
+      <select id="tbHouse">${opt('all','כל הבתים',TBL.house)}${V.map(c=>opt(c.title,c.title,TBL.house)).join('')}</select>
+    </label>
+    <label>מצב
+      <select id="tbState">${opt('all','הכול',TBL.state)}${
+        Object.keys(AMB_STATE_LABEL).map(k=>opt(k,AMB_STATE_LABEL[k],TBL.state)).join('')}</select>
+    </label>
+    <label>עד כמה תורמים
+      <input type="number" id="tbMin" min="0" max="99" step="1" value="${TBL.minDonors}" placeholder="0">
+    </label>
+    <button id="tbAvg" class="${TBL.onlyBelowAvg?'is-on':''}">ממוצע נמוך מהכללי</button>
+    <button id="tbReset">נקה</button>
+    <span class="tbar-n" id="tbCount"></span>
+  </div>`;
+}
+
+function bindTableBar(){
+  /* נגיעה בסרגל עוצרת את ההחלפה האוטומטית, אחרת המסך בורח באמצע */
+  const stop = () => { if(CFG.auto){ CFG.auto = false; saveCfg(); syncPanel(); restart(); } };
+  const re = () => { buildSlides(); render(); };
+  const el = id => document.getElementById(id);
+  if(!el('tbSort')) return;
+  el('tbSort').addEventListener('change', function(){ stop(); TBL.sort = this.value; re(); });
+  el('tbDir').addEventListener('click', ()=>{ stop(); TBL.desc = !TBL.desc; re(); });
+  el('tbHouse').addEventListener('change', function(){ stop(); TBL.house = this.value; re(); });
+  el('tbState').addEventListener('change', function(){ stop(); TBL.state = this.value; re(); });
+  el('tbMin').addEventListener('input', function(){ stop(); TBL.minDonors = Math.max(0, Number(this.value)||0); re(); });
+  el('tbAvg').addEventListener('click', ()=>{ stop(); TBL.onlyBelowAvg = !TBL.onlyBelowAvg; re(); });
+  el('tbReset').addEventListener('click', ()=>{ stop();
+    TBL.sort='pct'; TBL.desc=true; TBL.minDonors=0; TBL.state='all'; TBL.house='all'; TBL.onlyBelowAvg=false; re(); });
+}
+
+function tableSlideHTML(slide){
+  const avg = overallAvg(vis());
+  const head = `<div class="tb-row tb-row--head">
+    <span>שם</span><span>בית</span><span>יעד</span><span>גויס</span>
+    <span>%</span><span>תורמים</span><span>ממוצע</span><span>עדכון אחרון</span></div>`;
+  const body = slide.rows.map((a,i) => {
+    const st = ambStats(a);
+    const pct = Math.round(st.pct * 100);
+    const low = st.donors > 0 && avg > 0 && st.avg < avg * .75;
+    return `<div class="tb-row tb-row--${st.state}" style="${houseVars(a.col)}">
+      <span class="tb-name"><i>${slide.offset + i + 1}</i>${esc(a.name)}</span>
+      <span class="tb-house"><s></s>${esc(a.house)}</span>
+      <span class="tb-num">${st.goal ? nf.format(st.goal) : '—'}</span>
+      <span class="tb-num tb-raised">${st.raised ? nf.format(st.raised) : '—'}</span>
+      <span class="tb-pct"><u style="width:${Math.min(100,pct)}%"></u><b>${pct}%</b></span>
+      <span class="tb-num">${st.donors || '—'}</span>
+      <span class="tb-num${low ? ' is-low' : ''}">${st.avg ? nf.format(Math.round(st.avg)) : '—'}</span>
+      <span class="tb-last">${agoText(a.lastAt)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="tb">${slide.offset === 0 ? tableBarHTML() : ''}${head}<div class="tb-body">${body}</div></div>`;
 }
 
 function listRowHTML(a, i, offset, newestId){
@@ -2144,6 +2348,16 @@ function buildSlides(){
               (i===0 && th.hidden ? ` · ${th.hidden} מתחת לסף הוסתרו` : '')}));
     }
   }
+  if(CFG.showTable){
+    const rows = tableRows();
+    const per  = Math.max(6, Number(CFG.tableRows) || 18);
+    const pages = Math.max(1, Math.ceil(rows.length / per));
+    for(let i = 0; i < pages; i++)
+      out.push({ kind:'table', key:'table:' + i, label:'טבלת מעקב · ' +
+        (i*per+1) + '–' + Math.min(rows.length,(i+1)*per) + ' מתוך ' + rows.length,
+        rows: rows.slice(i*per, (i+1)*per), offset: i*per });
+  }
+
   if(CFG.showCatsPage && (!stacked || MOBILE_PICK === '__cats')){
     const tot = catTotals(V);
     const cc = stacked ? 1 : Math.min(3, Math.max(1, Math.round(colsPerPage() * .75)));
@@ -2181,6 +2395,8 @@ function render(){
   $('track').innerHTML = slides.map(s => {
     if(s.kind === 'cols')
       return `<section class="slide slide--cols">${head(s)}${s.items.map(cardHTML).join('')}</section>`;
+    if(s.kind === 'table')
+      return `<section class="slide slide--table">${head(s)}${tableSlideHTML(s)}</section>`;
     if(s.kind === 'cats')
       return `<section class="slide slide--cats" style="--cc:${s.cc};--cr:${s.cr}">${head(s)}${ s.items.length
         ? s.items.map(catCardHTML).join('')
@@ -2189,6 +2405,11 @@ function render(){
         ? s.items.map((a,i)=>listRowHTML(a,i,s.offset,NEWEST_ID)).join('')
         : '<p class="list-empty">עדיין לא נרשמו יעדים אישיים</p>' }</section>`;
   }).join('');
+
+  bindTableBar();
+
+  const tb = $('toTable');
+  if(tb) tb.classList.toggle('is-on', !!(slides[index] && slides[index].kind === 'table'));
 
   $('dots').innerHTML = slides.map((s,i)=>
     `<button class="dot${s.kind==='list'?' dot--list':''}${s.kind==='cats'?' dot--cats':''}" data-i="${i}" aria-label="עמוד ${i+1}"><span></span></button>`).join('');
@@ -2300,6 +2521,20 @@ function restart(){
   clearInterval(timer);
   if(CFG.auto && !isStacked() && slides.length>1) timer = setInterval(()=>go(index+1,false), CFG.holdSec*1000);
 }
+
+/* מעבר מהיר לטבלת המעקב ובחזרה למסך שהיה לפניה */
+let BEFORE_TABLE = 0;
+$('toTable').addEventListener('click', ()=>{
+  const at = slides.findIndex(s => s.kind === 'table');
+  if(at < 0){
+    CFG.showTable = true; saveCfg(); syncPanel(); buildSlides(); render();
+    const i = slides.findIndex(s => s.kind === 'table');
+    if(i >= 0){ BEFORE_TABLE = index; go(i, true); }
+    return;
+  }
+  if(slides[index] && slides[index].kind === 'table') go(BEFORE_TABLE || 0, true);
+  else { BEFORE_TABLE = index; go(at, true); }
+});
 
 $('pause').addEventListener('click', ()=>{
   CFG.auto = !CFG.auto; saveCfg(); syncPanel(); restart(); go(index,false);
