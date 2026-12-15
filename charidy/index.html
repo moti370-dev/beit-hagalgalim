@@ -1641,6 +1641,12 @@ window.BHG_FETCH = async function () {
   const isFirst  = !seen.baseline;      // הטעינה הראשונה על המכשיר הזה
   let newestAll  = 0;
 
+  /* סכום הקמפיין הוא ארבעה עשר סבבי תרומות. קודם הוא רץ אחרי הבתים
+     והוסיף את כל זמנו לזמן הטעינה. עכשיו הוא יוצא לדרך במקביל, כך
+     שזמן המשיכה הוא הארוך מבין השניים ולא הסכום שלהם. */
+  const raisedP = bhgFetchCampaignRaised()
+    .catch(e => { console.warn('[BHG] סכום הקמפיין לא נטען', e); return null; });
+
   let failed = 0;
   const campaigns = await Promise.all(houses.map(async h => {
     let teams = [], act = { latest: new Map(), newest: 0 };
@@ -1711,11 +1717,7 @@ window.BHG_FETCH = async function () {
     };
   }));
 
-  /* רק מסך ההקרנה והניהול מושכים את סכום הקמפיין. מאה צופים בנייד
-     שמושכים שני עמודי תרומות כל דקה זה עומס מיותר על השרת. */
-  let campaignRaised = null;
-  try { campaignRaised = await bhgFetchCampaignRaised(); }
-  catch (e) { console.warn('[BHG] סכום הקמפיין לא נטען', e); }
+  const campaignRaised = await raisedP;
   /* מועד התרומה האחרונה לכל שגריר, מתוך אותה קריאה */
   if (campaignRaised && campaignRaised.byTeam) {
     for (const c of campaigns) for (const a of c.ambassadors) {
@@ -1988,11 +1990,14 @@ function isAudience(){ return isStacked() || innerWidth < 760; }
    ומציגים מחוון המתנה. */
 let LIVE = CFG.demo ? LIVE_DATA : [];
 
-/* המחוון חייב גבול. אם המשיכה מתעכבת, אחרי LOAD_MAX המסך חוזר להציג
-   את עצמו עם אזהרת "אין נתונים" במקום להישאר עם עיגול מסתובב. */
-const LOAD_T0 = Date.now(), LOAD_MAX = 9000;
+/* המחוון יורד כשהמשיכה הראשונה באמת נגמרה, בהצלחה או בכישלון, ולא
+   לפי שעון. שחרור לפי שעון פתח את המסך עם אפסים בזמן שהמשיכה עוד
+   רצה. LOAD_MAX הוא רק רשת ביטחון למקרה שמשיכה נתקעת ולא חוזרת. */
+let LOAD_SETTLED = false;
+const LOAD_T0 = Date.now(), LOAD_MAX = 25000;
 function stillLoading(){
-  return !CFG.demo && (!LIVE || !LIVE.length) && (Date.now() - LOAD_T0 < LOAD_MAX);
+  return !CFG.demo && (!LIVE || !LIVE.length) &&
+         !LOAD_SETTLED && (Date.now() - LOAD_T0 < LOAD_MAX);
 }
 
 function validatePayload(payload){
@@ -2077,6 +2082,7 @@ async function pullLive(){
       console.warn('[BHG] ' + FAILS + ' כשלונות טעינה רצופים.');
     }
   }
+  LOAD_SETTLED = true;
   updateFreshness();
 }
 
@@ -4204,6 +4210,9 @@ step('render',  ()=> { render(); restart(); syncPanel();
   /* ציור אחד נוסף בתום זמן ההמתנה, כדי שהמסך לא יישאר על המחוון
      גם אם שום משיכה לא הסתיימה. */
   setTimeout(()=>{ try { render(); if(isAdminView()) renderAdmin(); } catch(e){} }, LOAD_MAX + 200);
+  /* ציור ברגע שהמשיכה הראשונה נגמרה, כדי שהמחוון ירד מיד ולא בתזמון הבא */
+  (function wait(){ if(LOAD_SETTLED){ try { render(); if(isAdminView()) renderAdmin(); } catch(e){} }
+                    else setTimeout(wait, 250); })();
 });
 step('seat',    ()=> { claimSeat().then(okSeat => { if(!okSeat && typeof dataStop === 'function') dataStop(); }); });
 window.BHG_BOOT = BOOT;
