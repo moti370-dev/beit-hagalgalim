@@ -1525,16 +1525,11 @@ let BHG_RAISED_CACHE = null, BHG_RAISED_AT = 0;
    נמדד: 652 תרומות = שבעה עמודים. */
 async function bhgFetchCampaignRaised(){
   if(BHG_RAISED_CACHE !== null && Date.now() - BHG_RAISED_AT < 55000) return BHG_RAISED_CACHE;
-  let sum = 0, total = 0, got = 0;
+  let sum = 0, total = 0;
   const byTeam = Object.create(null);
-  for(let off = 0; off < 20000; off += 100){
-    const url = `${BHG_API}/campaign/${BHG_PARENT}/donations` +
-                `?limit=100&offset=${off}&sortBy=-time&include_children_campaign_donations=1`;
-    const r = await fetch(url);
-    if(!r.ok) throw new Error('donations HTTP ' + r.status);
-    total = Number(r.headers.get('x-total-donations') || 0);
-    const rows = (await r.json()).data || [];
-    if(!rows.length) break;
+  const page = off => `${BHG_API}/campaign/${BHG_PARENT}/donations` +
+                      `?limit=100&offset=${off}&sortBy=-time&include_children_campaign_donations=1`;
+  const eat = rows => {
     for(const row of rows){
       const d = row.attributes || row;
       const amt = Number(d.total) || 0, at = Number(d.created_at) || 0;
@@ -1547,19 +1542,78 @@ async function bhgFetchCampaignRaised(){
         e.n++; e.sum += amt; if(at > e.last) e.last = at;
       }
     }
-    got += rows.length;
-    if(got >= total || rows.length < 100) break;
+  };
+  /* העמוד הראשון לבדו, כדי לדעת מהכותרת כמה תרומות יש בסך הכל.
+     את השאר מושכים בחבילות במקביל. בזה אחר זה אלפיים תרומות הן
+     עשרים וחמישה סבבים, כעשרים שניות. */
+  const r0 = await fetch(page(0));
+  if(!r0.ok) throw new Error('donations HTTP ' + r0.status);
+  total = Number(r0.headers.get('x-total-donations') || 0);
+  const first = (await r0.json()).data || [];
+  eat(first);
+  if(first.length === 100){
+    const last = total > 0 ? Math.ceil(total / 100) * 100 : 20000;
+    const offs = [];
+    for(let off = 100; off < last; off += 100) offs.push(off);
+    const BATCH = 6;                       /* מספיק מהיר, בלי להציף את השרת */
+    for(let i = 0; i < offs.length; i += BATCH){
+      const rows = await Promise.all(offs.slice(i, i + BATCH).map(async off => {
+        const r = await fetch(page(off));
+        if(!r.ok) throw new Error('donations HTTP ' + r.status);
+        return (await r.json()).data || [];
+      }));
+      rows.forEach(eat);
+      if(!total && rows[rows.length - 1].length < 100) break;
+    }
   }
   BHG_RAISED_CACHE = { amount: sum, donations: total, byTeam };
   BHG_RAISED_AT = Date.now();
   return BHG_RAISED_CACHE;
 }
 
+/* משלים את סכום הקמפיין ואת מועד התרומה האחרונה על נתונים שכבר
+   מוצגים, ומצייר מחדש. */
+function bhgApplyRaised(r){
+  if(!r || typeof LIVE === 'undefined' || !LIVE || !LIVE.length) return;
+  LIVE.campaignRaised    = Number(r.amount);
+  LIVE.campaignDonations = Number(r.donations);
+  for(const c of LIVE) for(const a of (c.ambassadors || [])){
+    const e = r.byTeam[String(a.id)];
+    if(e){
+      a.lastAt = e.last ? new Date(e.last * 1000).toISOString() : null;
+      if(!a.donors) a.donors = e.n;
+    }
+  }
+  try { render(); if(isAdminView()) renderAdmin(); } catch(err){}
+}
+
 async function bhgFetchTeams(campaignId) {
-  const out = [];
-  for (let offset = 0; offset < 3000; offset += BHG_PAGE) {
-    const url = `${BHG_API}/campaign/${campaignId}/teams?limit=${BHG_PAGE}&offset=${offset}&sort=name`;
-    const res = await fetch(url);
+  const url = off => `${BHG_API}/campaign/${campaignId}/teams?limit=${BHG_PAGE}&offset=${off}&sort=name`;
+  /* העמוד הראשון לבדו מגלה בכותרת כמה שגרירים יש בבית, ואת השאר
+     אפשר למשוך במקביל במקום להמתין לעמוד אחרי עמוד. */
+  const r0 = await fetch(url(0));
+  if (!r0.ok) throw new Error(`teams ${campaignId}@0: HTTP ${r0.status}`);
+  const total = Number(r0.headers.get('x-total-teams') || 0);
+  const head  = (await r0.json()).data;
+  if (!Array.isArray(head) || !head.length) return [];
+  if (head.length < BHG_PAGE || (total && total <= BHG_PAGE)) return head;
+
+  if (total) {
+    const offs = [];
+    for (let off = BHG_PAGE; off < total; off += BHG_PAGE) offs.push(off);
+    const rest = await Promise.all(offs.map(async off => {
+      const r = await fetch(url(off));
+      if (!r.ok) throw new Error(`teams ${campaignId}@${off}: HTTP ${r.status}`);
+      const d = (await r.json()).data;
+      return Array.isArray(d) ? d : [];
+    }));
+    return head.concat(...rest);
+  }
+
+  /* בלי כותרת סכום, חוזרים לעמוד אחרי עמוד */
+  const out = head.slice();
+  for (let offset = BHG_PAGE; offset < 3000; offset += BHG_PAGE) {
+    const res = await fetch(url(offset));
     if (!res.ok) throw new Error(`teams ${campaignId}@${offset}: HTTP ${res.status}`);
     const batch = (await res.json()).data;
     if (!Array.isArray(batch) || !batch.length) break;
@@ -1717,7 +1771,16 @@ window.BHG_FETCH = async function () {
     };
   }));
 
-  const campaignRaised = await raisedP;
+  /* אם סכום הקמפיין כבר מוכן, הוא נכנס מיד. אם לא, הלוח עולה בלעדיו
+     והוא מושלם ברגע שהוא חוזר. כל נתוני השגרירים ממילא מגיעים
+     מהבתים, אז אין סיבה להחזיק את המסך ריק בשבילו. */
+  let campaignRaised = await Promise.race([
+    raisedP, new Promise(r => setTimeout(() => r(undefined), 400))
+  ]);
+  if (campaignRaised === undefined){
+    campaignRaised = null;
+    raisedP.then(r => { if (r) bhgApplyRaised(r); });
+  }
   /* מועד התרומה האחרונה לכל שגריר, מתוך אותה קריאה */
   if (campaignRaised && campaignRaised.byTeam) {
     for (const c of campaigns) for (const a of c.ambassadors) {
