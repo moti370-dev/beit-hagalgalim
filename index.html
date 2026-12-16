@@ -4253,6 +4253,36 @@ if(typeof window.BHG_FETCH === 'function'){
    רק בטעינה. לכן שינוי hash טוען מחדש. */
 addEventListener('hashchange', ()=> location.reload());
 
+/* ===================== גרסה חדשה =====================
+   GitHub מגיש את הדף עם max-age=600, ולכן מסך שכבר נטען ממשיך עם
+   הקוד הישן עד עשר דקות אחרי עדכון. הבדיקה הזאת עוקפת את הקאש,
+   משווה את מועד העדכון של הקובץ, ומרעננת כשיצאה גרסה חדשה.
+   מסך הניהול לא מתרענן לבד, כדי לא לקטוע פרסום באמצע. */
+(function versionWatch(){
+  const EVERY = 180000, GRACE = 60000, born = Date.now();
+  let mine = null, done = false;
+  async function stamp(){
+    try {
+      const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+      return r.ok ? (r.headers.get('last-modified') || null) : null;
+    } catch (e) { return null; }
+  }
+  async function check(){
+    if (done || isAdminView()) return;
+    const now = await stamp();
+    if (!now) return;
+    if (!mine) { mine = now; return; }
+    if (now !== mine && Date.now() - born > GRACE) {
+      done = true;
+      console.info('[BHG] גרסה חדשה, מרענן');
+      location.reload();
+    }
+  }
+  stamp().then(v => { mine = v; });
+  setInterval(check, EVERY);
+  document.addEventListener('visibilitychange', ()=> { if(!document.hidden) check(); });
+})();
+
 /* ===================== אתחול מוגן =====================
    מסך שרץ שעה באולם מול 500 איש לא יכול ליפול בגלל שלב אחד שנכשל.
    כל שלב רץ בנפרד: אם אחד נופל, הוא מדווח לקונסול והשאר ממשיכים.
